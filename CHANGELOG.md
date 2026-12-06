@@ -6,6 +6,10 @@ What changed in the plugin, version by version. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-06
+
+It needs Meerkat 2.3 or later.
+
 ### Added
 
 - The model writes notes: ask it to write something down, or for an assessment worth keeping, and it
