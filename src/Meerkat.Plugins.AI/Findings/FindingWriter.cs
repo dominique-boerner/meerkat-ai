@@ -15,8 +15,8 @@ public sealed class FindingWriter(IChatProviderSource providers, TimeProvider? t
     /// <summary>The id of the action among those of this plugin.</summary>
     public const string ActionId = "why";
 
-    /// <summary>The word on the button widgets show next to what they report.</summary>
-    public const string Label = "Why?";
+    /// <summary>What widgets call the action where they offer it on what they report, as the Git widget does in the menu of a run.</summary>
+    public const string Label = "Why did it fail?";
 
     /// <summary>
     /// The shape is plain labelled lines and not JSON: small models of Ollama keep to it, and an answer

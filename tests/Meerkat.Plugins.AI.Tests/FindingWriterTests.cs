@@ -30,7 +30,7 @@ public class FindingWriterTests
     {
         var action = _writer.CreateAction();
 
-        Assert.Equal(("why", "Why?"), (action.Id, action.Label));
+        Assert.Equal(("why", "Why did it fail?"), (action.Id, action.Label));
         Assert.True(action.AppliesTo!(_failed));
         Assert.False(action.AppliesTo(new WidgetReportContext("git", "Git", FakeWidgetReports.Report("pipelines", "Pipelines", WidgetSeverity.Ok, "all fine"))));
     }
