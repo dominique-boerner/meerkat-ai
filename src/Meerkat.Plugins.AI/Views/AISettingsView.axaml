@@ -34,7 +34,7 @@
 
         <DockPanel Margin="0,16,0,0" HorizontalAlignment="Left">
             <ContentControl DockPanel.Dock="Right" Theme="{DynamicResource Overlay.Info}" VerticalAlignment="Center" Margin="6,0,0,0"
-                            ToolTip.Tip="A briefing says what is wrong in your development environment, why, and what to do first. It is written from what other widgets share. Whether a widget shares is decided on its own page of the settings, with &quot;Share with other widgets&quot;." />
+                            ToolTip.Tip="A briefing says what is wrong in your development environment, why, and what to do first. It is written from what other widgets share. In Meerkat 2.0 and 2.1 a widget shares only once &quot;Share with other widgets&quot; is switched on on its own page of the settings." />
             <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="A briefing is written" />
         </DockPanel>
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">

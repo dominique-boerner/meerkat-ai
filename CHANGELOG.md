@@ -6,6 +6,10 @@ What changed in the plugin, version by version. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-06
+
+The first version with a release to download. It runs in Meerkat 2.0 and later, on Windows and Linux.
+
 ### Added
 
 - Claude Code as a third provider: answers come from the command line of Anthropic as it is installed
@@ -25,6 +29,6 @@ What changed in the plugin, version by version. The format follows
 
 ## [2.0.0]
 
-The first version: a chat with Claude or Ollama as a page in the panel and behind a hotkey, a
+Not released as a download. The first version: a chat with Claude or Ollama as a page in the panel and behind a hotkey, a
 briefing from what the widgets share, *Why?* on a report, and *Summarize with AI* and *Ask AI about
 this note* in the menu of a note.

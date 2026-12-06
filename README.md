@@ -26,8 +26,10 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
 
 ## What leaves a widget, and when
 
-- A widget shares what it reports only after you switched on *Share with other widgets* on its page
-  of the settings. Meerkat enforces that; the plugin never sees the rest.
+- The plugin reads what widgets report through the API Meerkat has for that, and nothing else of
+  them. In Meerkat 2.0 and 2.1 a widget shares what it reports only after you switched on *Share with
+  other widgets* on its page of the settings; later versions have no such switch, and what a widget
+  reports is open to the plugins you installed.
 - Nothing is read or sent until you ask: for a briefing, with *With reports*, with *Why did it fail?*, or with
   an entry in the menu of a note. The one exception is the briefing "when something breaks", which
   is off for Claude unless you switch it on.
