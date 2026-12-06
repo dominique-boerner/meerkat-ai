@@ -9,8 +9,8 @@ The contracts come from the package `DominiqueBoerner.Meerkat.Abstractions` (nam
 [Building widgets](https://github.com/dominique-boerner/meerkat/blob/main/docs/building-widgets.md)
 for how they are meant to be used.
 
-Until version 2.0 of the package is published, they are built against from the source of Meerkat;
-see `Directory.Build.props`. The views are Avalonia, in the version Meerkat brings.
+`Directory.Build.props` names the version of the package and of Avalonia. The views are Avalonia,
+in the version Meerkat brings.
 
 ## Commands
 

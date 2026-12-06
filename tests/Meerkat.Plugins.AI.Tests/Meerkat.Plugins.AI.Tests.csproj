@@ -16,7 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The plugin leaves the contracts to Meerkat. Here nobody brings them, so the tests do. -->
-    <ProjectReference Include="$(MeerkatContracts)" />
+    <PackageReference Include="DominiqueBoerner.Meerkat.Abstractions" Version="$(MeerkatContractsVersion)" />
     <ProjectReference Include="..\..\src\Meerkat.Plugins.AI\Meerkat.Plugins.AI.csproj" />
   </ItemGroup>
 </Project>

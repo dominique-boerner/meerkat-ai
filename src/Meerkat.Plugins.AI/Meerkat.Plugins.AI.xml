@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What this plugin says about itself. Meerkat reads the file from the folder of the plugin and shows
+  it in its settings. The file is named like the assembly, and the Id is that name. It is also the
+  entry for the registry of Meerkat; the release says which version and download that entry names.
+-->
+<Plugin xmlns="https://dominique-boerner.github.io/meerkat/registry/1">
+  <Id>Meerkat.Plugins.AI</Id>
+  <Name>AI</Name>
+  <Author>Dominique Börner</Author>
+  <Description>Ask a model of Claude, Claude Code or Ollama without leaving your work: about what the widgets report, why a pipeline failed, or a note. Nothing is read or sent before you ask.</Description>
+  <Repository>https://github.com/dominique-boerner/meerkat-ai</Repository>
+  <Platforms>
+    <Platform>windows</Platform>
+    <Platform>linux</Platform>
+  </Platforms>
+  <Contracts>2</Contracts>
+</Plugin>

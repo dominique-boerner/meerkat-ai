@@ -1,4 +1,6 @@
-# Meerkat.Plugins.AI
+# AI for Meerkat
+
+[![CI](https://github.com/dominique-boerner/meerkat-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dominique-boerner/meerkat-ai/actions/workflows/ci.yml)
 
 A language model for [Meerkat](https://github.com/dominique-boerner/meerkat), loaded as a plugin. It
 answers questions without leaving the editor, and it reads what Meerkat already knows: what the
@@ -11,12 +13,13 @@ widgets report, and your notes, each only when you ask for it.
   written from what the widgets share. On request, or by itself as soon as something breaks.
 - **Questions with the reports.** *With reports* above the input sends what the widgets share along
   with the next question: "Why is main red?"
-- **Why?** next to what a widget reports, such as a failed pipeline in the Git widget: the probable
-  cause, the lines of the log that show it, and what to do next.
+- **Why did it fail?** on what a widget reports, such as in the menu of a failed pipeline in the Git
+  widget: the probable cause, the lines of the log that show it, and what to do next.
 - **In the menu of a note:** *Summarize with AI* and *Ask AI about this note*. Both open the page
   with the note attached to the conversation.
-- **Claude or Ollama.** Answers come from the Claude API, or from a model that
-  [Ollama](https://ollama.com) runs on this computer, in which case nothing that is asked leaves it.
+- **Claude, Claude Code or Ollama.** Answers come from the Claude API, from Claude Code as it is
+  installed and signed in on this computer, or from a model that [Ollama](https://ollama.com) runs
+  here, in which case nothing that is asked leaves the computer.
 - **In the action search** as *Ask AI*, *Write briefing* and *Start new chat*.
 
 The widget has no entry in the status bar: a chat watches nothing, and the bar is for what does.
@@ -25,13 +28,39 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
 
 - A widget shares what it reports only after you switched on *Share with other widgets* on its page
   of the settings. Meerkat enforces that; the plugin never sees the rest.
-- Nothing is read or sent until you ask: for a briefing, with *With reports*, with *Why?*, or with
+- Nothing is read or sent until you ask: for a briefing, with *With reports*, with *Why did it fail?*, or with
   an entry in the menu of a note. The one exception is the briefing "when something breaks", which
   is off for Claude unless you switch it on.
 - Whatever went along with a question or a briefing can be read below it, word for word, behind
   *What was sent*.
 - A note is read when you choose an entry on that very note, and sent with the question that
   follows. A note of more than 40,000 characters is cut off there, and the model is told so.
+
+## Installing it
+
+It needs [Meerkat](https://github.com/dominique-boerner/meerkat) 2.0 or later, on Windows or Linux.
+
+1. Download `Meerkat.Plugins.AI.zip` from the
+   [latest release](https://github.com/dominique-boerner/meerkat-ai/releases/latest).
+2. Exit Meerkat.
+3. Unpack the zip into a folder named `Meerkat.Plugins.AI` in the plugins folder of Meerkat, so that
+   `Meerkat.Plugins.AI.dll` lies directly in it:
+
+   | | |
+   |---|---|
+   | Windows | `%LocalAppData%MeerkatpluginsMeerkat.Plugins.AI` |
+   | Linux | `~/.local/share/Meerkat/plugins/Meerkat.Plugins.AI` |
+
+   *Open plugins folder* on the page *Plugins* of the settings of Meerkat leads there.
+4. Start Meerkat. The widget *AI* is in the panel and in the settings.
+
+If it is not, the page *Plugins* of the settings lists the plugins that were found and says why one
+does not work. To update, do the same with the newer zip; to remove the plugin, use *Remove* on that
+page or delete the folder.
+
+A plugin runs with all your rights, like any program you start. This one is open for you to read
+before you install it, and [What leaves a widget, and when](#what-leaves-a-widget-and-when) says
+what it does with what Meerkat knows.
 
 ## Setting it up
 
@@ -41,6 +70,16 @@ Open the settings of Meerkat and the page *AI*.
 the keyring of your system, not in the settings file, once Claude accepted it. Without a stored
 key the environment variable `ANTHROPIC_API_KEY` is used. The model is `claude-opus-5-5` unless
 another one of the account is chosen. Questions and answers are sent to Anthropic.
+
+**Claude Code.** Needs no API key: Meerkat starts [Claude Code](https://claude.com/claude-code), the
+command line of Anthropic, for every question, and what is asked counts towards the plan it is signed
+in with. Install it, start `claude` in a terminal once and sign in; it has to be on the `PATH`. The
+page says whether it was found. The model is the one Claude Code is set to unless `fable`, `opus`,
+`sonnet` or `haiku` is chosen. Claude Code is only asked to answer: it gets no tools, none of what
+you set up for your projects (CLAUDE.md, hooks, MCP servers, plugins), and the conversation is not
+kept among its sessions. An `ANTHROPIC_API_KEY` of the environment is not handed to it, so that the
+sign-in is used. Questions and answers are sent to Anthropic. Every question starts a process, so an
+answer begins a moment later than over the API.
 
 **Ollama.** Start Ollama and pull a model, for example `ollama pull llama3.2`. The page lists the
 models found at the address, `http://localhost:11434` unless it was moved; choose one.
@@ -54,20 +93,11 @@ models found at the address, `http://localhost:11434` unless it was moved; choos
 - Text typed into the action search that matches no action is offered to the Notes widget, not to
   this one. Meerkat hands such text to the first widget that takes it.
 
-## Building and trying it
+## Building it yourself
 
-It needs Meerkat 2.0 or later, and is built with the .NET 10 SDK on Windows or Linux. Until the
-contracts of Meerkat 2.0 are on nuget.org, it is built against the source of Meerkat: a checkout
-named `meerkat` next to this repository, or the folder named in a `Local.props` next to
-`Directory.Build.props`:
-
-```xml
-<Project>
-  <PropertyGroup>
-    <MeerkatSource>C:/src/meerkat</MeerkatSource>
-  </PropertyGroup>
-</Project>
-```
+With the .NET 10 SDK, on Windows or Linux. The contracts of Meerkat come from the package
+[`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions)
+on nuget.org; no source of Meerkat is needed.
 
 ```
 dotnet test
@@ -79,23 +109,36 @@ The second line builds the plugin and copies it to where Meerkat looks for plugi
 on Linux. Exit Meerkat before: a loaded plugin keeps its files open. Start it afterwards, and the
 widget is in the panel and the settings.
 
-If it is not, the *General* page of the settings lists the plugins that were found, and says why
-one does not work.
-
 ## How it is built
 
 | | |
 |---|---|
 | `AIWidget.cs` | The widget: page, header, settings, hotkey and actions, and what it adds to Meerkat while it runs. |
-| `Chat/` | `IChatProvider` and its two implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `OllamaChatProvider` the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
-| `Findings/` | *Why?* on a report of a widget. |
+| `Chat/` | `IChatProvider` and its three implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `ClaudeCodeChatProvider` runs the command line of Claude Code and reads its stream, `OllamaChatProvider` uses the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
+| `Findings/` | *Why did it fail?* on a report of a widget. |
 | `Notes/` | The entries in the menu of a note. |
 | `Settings/` | What is stored, the key in the keyring, and the page of the settings. |
 | `ViewModels/ChatViewModel.cs` | The briefing and the conversation, shared by the page and the window of the hotkey. |
 | `Views/` | The page, its header, the settings and the window of the hotkey, in Avalonia. |
-| `tests/` | The view models, the Ollama provider against canned answers, and the views with the theme of Meerkat in a window no display shows. |
+| `tests/` | The view models, the providers for Ollama and Claude Code against canned answers, and the views with the theme of Meerkat in a window no display shows. |
 
 A further provider implements `IChatProvider` and is created in `AISettingsSource.Create`.
 
 The plugin is built against the contracts of Meerkat, version 2.0. A Meerkat that brings another
 major version refuses it.
+
+One test asks the real Claude Code, and only when the environment variable `MEERKAT_AI_LIVE` is set:
+it needs Claude Code installed and signed in. Everything else runs against canned answers and
+reaches neither the network nor a model.
+
+## Releasing
+
+Raise `Version` in `src/Meerkat.Plugins.AI/Meerkat.Plugins.AI.csproj`, note what changed in
+`CHANGELOG.md`, and push a tag named like the version, such as `v2.1.0`. The workflow *Release* runs
+the tests, packs the zip and publishes it, and says what the entry in the
+[registry of Meerkat](https://github.com/dominique-boerner/meerkat/tree/main/registry) has to name
+for that version.
+
+## License
+
+[MIT](LICENSE)

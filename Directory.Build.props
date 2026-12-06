@@ -1,23 +1,18 @@
 <Project>
-  <!-- A Local.props next to this file, not under version control, may set MeerkatSource. -->
-  <Import Project="Local.props" Condition="Exists('Local.props')" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 
+    <!--
+      The contracts of Meerkat the plugin is built against. A Meerkat that brings an older minor
+      version or another major version refuses the plugin, so this is the oldest one that has what
+      the plugin uses.
+    -->
+    <MeerkatContractsVersion>2.0.0</MeerkatContractsVersion>
     <!-- What Meerkat brings; the plugin is built against the same version. -->
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
     <!-- Bindings are looked up when a view runs, as in Meerkat; one that does not resolve fails the tests of the views. -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-
-    <!--
-      Until Meerkat published the contracts in version 2.0 on nuget.org, they are taken from the source
-      of Meerkat: from MeerkatSource, or from a checkout named "meerkat" next to this repository.
-      Remove this and the project references once the package is there.
-    -->
-    <MeerkatSource Condition="'$(MeerkatSource)' == ''">$(MSBuildThisFileDirectory)../meerkat</MeerkatSource>
-    <MeerkatRoot>$([MSBuild]::EnsureTrailingSlash('$(MeerkatSource)'))</MeerkatRoot>
-    <MeerkatContracts>$(MeerkatRoot)src/Meerkat.Abstractions/Meerkat.Abstractions.csproj</MeerkatContracts>
   </PropertyGroup>
 </Project>

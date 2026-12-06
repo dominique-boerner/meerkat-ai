@@ -15,15 +15,14 @@
     <!-- Meerkat brings Avalonia and the contracts itself: built against, not copied. -->
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <ProjectReference Include="$(MeerkatContracts)" Private="false" />
+    <PackageReference Include="DominiqueBoerner.Meerkat.Abstractions" Version="$(MeerkatContractsVersion)" ExcludeAssets="runtime" />
+
+    <!-- What the plugin says about itself. Meerkat reads it from the folder of the plugin. -->
+    <None Update="Meerkat.Plugins.AI.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Meerkat.Plugins.AI.Tests" />
   </ItemGroup>
-
-  <Target Name="NeedMeerkatSource" BeforeTargets="CollectPackageReferences;ResolveProjectReferences" Condition="!Exists('$(MeerkatContracts)')">
-    <Error Text="There is no source of Meerkat at $(MeerkatRoot). Set MeerkatSource; see README.md." />
-  </Target>
 
   <!-- A copy of what Meerkat brings would only be ignored, as Meerkat asks itself first. -->
   <Target Name="LeaveOutWhatMeerkatBrings" AfterTargets="ResolveAssemblyReferences">
