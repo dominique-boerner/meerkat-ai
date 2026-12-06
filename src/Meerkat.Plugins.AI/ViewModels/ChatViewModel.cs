@@ -82,6 +82,9 @@ public sealed partial class ChatViewModel : ObservableObject
     private CancellationTokenSource? _answering;
     private string _briefedFor = string.Empty;
 
+    // What the widgets reported when the conversation was last told about it; null while it was not.
+    private string? _reportsTold;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
     private string _input = string.Empty;
@@ -101,14 +104,9 @@ public sealed partial class ChatViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAttachment))]
     [NotifyPropertyChangedFor(nameof(AttachmentText))]
-    [NotifyPropertyChangedFor(nameof(ShowsContext))]
     [NotifyPropertyChangedFor(nameof(InputHint))]
     [NotifyCanExecuteChangedFor(nameof(RemoveAttachmentCommand))]
     private ChatAttachment? _attachment;
-
-    /// <summary>True if what the widgets share goes along with the next question.</summary>
-    [ObservableProperty]
-    private bool _includesReports;
 
     /// <param name="reports">What other widgets share; null where Meerkat offers none, which leaves a plain chat.</param>
     /// <param name="notes">Writes what the model asks to be noted; null where it is not to write notes at all.</param>
@@ -125,7 +123,6 @@ public sealed partial class ChatViewModel : ObservableObject
             OnPropertyChanged(nameof(IsSetUp));
             OnPropertyChanged(nameof(OfferFinePrint));
             OnPropertyChanged(nameof(AttachmentText));
-            OnPropertyChanged(nameof(IncludeReportsTip));
             WriteBriefingCommand.NotifyCanExecuteChanged();
         };
         if (reports is not null)
@@ -159,17 +156,6 @@ public sealed partial class ChatViewModel : ObservableObject
     public string AttachmentText => Attachment is { } attachment
         ? $"Note \"{attachment.Title}\" · {attachment.Text.Length} characters · goes to {ProviderTitle} with the next question"
         : string.Empty;
-
-    /// <summary>True if some widget shares what it reports, so that a question can take it along.</summary>
-    public bool CanIncludeReports => Sources.Any(source => source.IsShared);
-
-    /// <summary>Says before a question with reports what will be read and where it goes.</summary>
-    public string IncludeReportsTip =>
-        $"Reads what {string.Join(", ", Sources.Where(source => source.IsShared).Select(source => source.Title))} " +
-        $"{(Sources.Count(source => source.IsShared) == 1 ? "reports" : "report")} and sends it to {ProviderTitle} with the next question.";
-
-    /// <summary>True while the line above the input has something to show.</summary>
-    public bool ShowsContext => HasAttachment || CanIncludeReports;
 
     public string InputHint => HasAttachment ? "Ask about the note …" : "Ask something …  (Shift+Enter for a new line)";
 
@@ -266,14 +252,18 @@ public sealed partial class ChatViewModel : ObservableObject
 
         // What goes along is taken now and only once: it stays in the conversation from here on.
         var attachment = Attachment;
-        var sources = IncludesReports && _reports is not null ? _reports.All() : null;
-        if (sources is not null && !sources.Any(source => source.IsShared))
+
+        // What the widgets report goes along without being asked for: a question about the state of
+        // things is of no use without it. Again in the same conversation only once it changed.
+        var sources = _reports?.All();
+        var told = _reportsTold;
+        var state = sources is null ? null : StateOf(sources);
+        if (state is null || state == told)
         {
             sources = null;
         }
 
         Attachment = null;
-        IncludesReports = false;
 
         var asked = new MessageViewModel(ChatRole.User, question);
         var answer = new MessageViewModel(ChatRole.Assistant, string.Empty) { IsWaiting = true };
@@ -286,6 +276,7 @@ public sealed partial class ChatViewModel : ObservableObject
                 if (sources is not null)
                 {
                     sent.Append(ChatPrompt.ReportsIntro).Append(await ReadAsync(sources, cancellationToken)).Append("\n\n");
+                    _reportsTold = state;
                 }
 
                 if (attachment is not null)
@@ -306,7 +297,10 @@ public sealed partial class ChatViewModel : ObservableObject
             }
 
             Attachment ??= attachment;
-            IncludesReports |= sources is not null;
+            if (sources is not null)
+            {
+                _reportsTold = told;
+            }
         });
         return true;
     }
@@ -323,6 +317,7 @@ public sealed partial class ChatViewModel : ObservableObject
         }
 
         Messages.Clear();
+        _reportsTold = null;
         LastAnswer = null;
         Attachment = attachment;
         NotifyStateChanged();
@@ -360,10 +355,24 @@ public sealed partial class ChatViewModel : ObservableObject
         {
             var sent = await ReadAsync(sources, cancellationToken);
             asked.ModelText = ChatPrompt.BriefingRequest + sent;
+            _reportsTold = StateOf(sources);
             answer.SentText = sent;
             answer.Caption = $"Briefing · {_time.GetLocalNow().ToString("HH:mm", CultureInfo.InvariantCulture)} · from {names}";
         }, _answering!.Token);
         return true;
+    }
+
+    /// <summary>
+    /// What the widgets that share report right now, as far as it can be told without reading a
+    /// report: which reports, how bad, and since when. Null if there is nothing to send.
+    /// </summary>
+    private static string? StateOf(IReadOnlyList<WidgetReportSource> sources)
+    {
+        var reports = sources
+            .Where(source => source.IsShared)
+            .SelectMany(source => source.Reports.Select(report => $"{source.WidgetId}/{report.Id}/{report.Severity}/{report.Since:O}"))
+            .ToList();
+        return reports.Count == 0 ? null : string.Join('\n', reports);
     }
 
     private static async Task<string> ReadAsync(IReadOnlyList<WidgetReportSource> sources, CancellationToken cancellationToken)
@@ -446,9 +455,6 @@ public sealed partial class ChatViewModel : ObservableObject
         OnPropertyChanged(nameof(QuietTitle));
         OnPropertyChanged(nameof(QuietText));
         OnPropertyChanged(nameof(OfferFinePrint));
-        OnPropertyChanged(nameof(CanIncludeReports));
-        OnPropertyChanged(nameof(IncludeReportsTip));
-        OnPropertyChanged(nameof(ShowsContext));
         NewChatCommand.NotifyCanExecuteChanged();
         WriteBriefingCommand.NotifyCanExecuteChanged();
     }
@@ -480,6 +486,7 @@ public sealed partial class ChatViewModel : ObservableObject
     {
         _answering?.Cancel();
         Messages.Clear();
+        _reportsTold = null;
         LastAnswer = null;
         NotifyStateChanged();
     }

@@ -51,7 +51,8 @@ in the version Meerkat brings.
   Icons come from `Overlay.IconFont`, which only has the code points Meerkat itself uses.
 - What the plugin adds to Meerkat through `IMeerkatApp` (actions on reports, entries in the menu of
   a note) is added in `StartAsync` and taken back in `StopAsync`.
-- Nothing a widget shares and no note is read or sent before the user asked for it, and what was
+- What the widgets report goes along with a question the user asks; nothing is read or sent without
+  a question, and no note before the user chose an entry on it. What was
   sent can be read on the page. Keep it that way for whatever is added.
 - Nothing is written into the notes unseen: what the model noted, and where, is said under the
   answer. The model gets no tools; it asks for a note in its answer, and the Notes widget writes it.

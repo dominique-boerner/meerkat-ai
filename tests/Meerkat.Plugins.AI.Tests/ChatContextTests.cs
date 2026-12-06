@@ -19,47 +19,11 @@ public class ChatContextTests
     }
 
     [Fact]
-    public void Reports_CanOnlyGoAlong_WhenAWidgetShares()
+    public async Task Reports_OnlyGoAlong_WhenAWidgetSharesSome()
     {
-        _reports.Sources.Add(new WidgetReportSource("git", "Git", "Pipelines", false, []));
-        _viewModel.RefreshReports();
-        Assert.False(_viewModel.CanIncludeReports);
-        Assert.False(_viewModel.ShowsContext);
-
+        _reports.Sources.Add(new WidgetReportSource("git", "Git", "Pipelines", false, [FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "secret log")]));
         _reports.Sources.Add(new WidgetReportSource("docker", "Docker", "Containers", true, []));
-        _reports.RaiseChanged();
-
-        Assert.True(_viewModel.CanIncludeReports);
-        Assert.True(_viewModel.ShowsContext);
-        Assert.Equal("Reads what Docker reports and sends it to Fake · model with the next question.", _viewModel.IncludeReportsTip);
-    }
-
-    [Fact]
-    public async Task Question_TakesTheReportsAlong_Once()
-    {
-        Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline · shop · main · #11", WidgetSeverity.Error, "npm ERR! missing script: build"));
-        _viewModel.IncludesReports = true;
-
-        _viewModel.Ask("Why is main red?");
-        await _viewModel.Answer;
-
-        var sent = "These are the reports of the widgets of Meerkat right now:\n\n[Git] Failed pipeline · shop · main · #11 · error\n  npm ERR! missing script: build";
-        Assert.Equal($"{sent}\n\nMy question: Why is main red?", Assert.Single(Assert.Single(_provider.Asked)).Text);
-        Assert.Equal("Why is main red?", _viewModel.Messages[0].Text);
-        Assert.Equal(sent, _viewModel.Messages[0].SentText);
-
-        // Switched off again: the reports stay in the conversation and are not read for every question.
-        Assert.False(_viewModel.IncludesReports);
-        _viewModel.Ask("And how do I fix it?");
-        await _viewModel.Answer;
-        Assert.Equal("And how do I fix it?", _provider.Asked[1][^1].Text);
-        Assert.Null(_viewModel.Messages[2].SentText);
-    }
-
-    [Fact]
-    public async Task Question_WithoutBeingAsked_TakesNothingAlong()
-    {
-        Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "secret log"));
+        _viewModel.RefreshReports();
 
         _viewModel.Ask("What is a rebase?");
         await _viewModel.Answer;
@@ -69,11 +33,48 @@ public class ChatContextTests
     }
 
     [Fact]
+    public async Task Question_TakesTheReportsAlong_WithoutBeingAskedTo_AndOnce()
+    {
+        Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline · shop · main · #11", WidgetSeverity.Error, "npm ERR! missing script: build"));
+
+        _viewModel.Ask("Why is main red?");
+        await _viewModel.Answer;
+
+        var sent = "These are the reports of the widgets of Meerkat right now:\n\n[Git] Failed pipeline · shop · main · #11 · error\n  npm ERR! missing script: build";
+        Assert.Equal($"{sent}\n\nMy question: Why is main red?", Assert.Single(Assert.Single(_provider.Asked)).Text);
+        Assert.Equal("Why is main red?", _viewModel.Messages[0].Text);
+        Assert.Equal(sent, _viewModel.Messages[0].SentText);
+
+        // The reports stay in the conversation and are not read again for every question.
+        _viewModel.Ask("And how do I fix it?");
+        await _viewModel.Answer;
+        Assert.Equal("And how do I fix it?", _provider.Asked[1][^1].Text);
+        Assert.Null(_viewModel.Messages[2].SentText);
+    }
+
+    [Fact]
+    public async Task Question_TakesTheReportsAlongAgain_OnceTheyChanged_AndInANewChat()
+    {
+        Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "boom"));
+        _viewModel.Ask("Why is main red?");
+        await _viewModel.Answer;
+
+        _reports.Sources[0] = new WidgetReportSource("git", "Git", "What it shares", true, [FakeWidgetReports.Report("p2", "Pipeline passed", WidgetSeverity.Ok, "all green")]);
+        _viewModel.Ask("And now?");
+        await _viewModel.Answer;
+        Assert.Equal("These are the reports of the widgets of Meerkat right now:\n\n[Git] Pipeline passed\n  all green", _viewModel.Messages[2].SentText);
+
+        _viewModel.NewChatCommand.Execute(null);
+        _viewModel.Ask("Can we release?");
+        await _viewModel.Answer;
+        Assert.NotNull(_viewModel.Messages[0].SentText);
+    }
+
+    [Fact]
     public async Task Question_TakesReportsAndNoteAlong_TheReportsFirst()
     {
         Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "boom"));
         _viewModel.Attach(new ChatAttachment("Release plan", "Ship on Friday."));
-        _viewModel.IncludesReports = true;
 
         _viewModel.Ask("Can we still ship?");
         await _viewModel.Answer;
@@ -90,7 +91,6 @@ public class ChatContextTests
         Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "boom"));
         var note = new ChatAttachment("Release plan", "Ship on Friday.");
         _viewModel.Attach(note);
-        _viewModel.IncludesReports = true;
         _provider.Pieces = [];
         _provider.Failure = new ChatException("Ollama does not answer.");
 
@@ -99,7 +99,13 @@ public class ChatContextTests
 
         Assert.Equal("Ollama does not answer.", _viewModel.Messages[1].Error);
         Assert.Same(note, _viewModel.Attachment);
-        Assert.True(_viewModel.IncludesReports);
+
+        // And the reports go along with the next attempt, as the model never got them.
+        _provider.Failure = null;
+        _provider.Pieces = ["Yes."];
+        _viewModel.Ask("Can we still ship?");
+        await _viewModel.Answer;
+        Assert.StartsWith("These are the reports of the widgets", _provider.Asked[^1][^1].Text);
     }
 
     [Fact]

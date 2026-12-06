@@ -11,8 +11,8 @@ widgets report, and your notes, each only when you ask for it.
 - **A page in the panel** with the conversation, which stays open next to your work.
 - **A briefing** on what is wrong in your development environment, why, and what to do first,
   written from what the widgets share. On request, or by itself as soon as something breaks.
-- **Questions with the reports.** *With reports* above the input sends what the widgets share along
-  with the next question: "Why is main red?"
+- **Questions about the state of things.** What the widgets report goes along with a question by
+  itself: "Why is main red?", "Can we release?"
 - **Why did it fail?** on what a widget reports, such as in the menu of a failed pipeline in the Git
   widget: the probable cause, the lines of the log that show it, and what to do next.
 - **Notes it writes for you.** Ask it to write something down, or for an assessment worth keeping,
@@ -33,9 +33,11 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
   them. In Meerkat 2.0 and 2.1 a widget shares what it reports only after you switched on *Share with
   other widgets* on its page of the settings; later versions have no such switch, and what a widget
   reports is open to the plugins you installed.
-- Nothing is read or sent until you ask: for a briefing, with *With reports*, with *Why did it fail?*, or with
-  an entry in the menu of a note. The one exception is the briefing "when something breaks", which
-  is off for Claude unless you switch it on.
+- What the widgets report is read and sent with a question you ask, whatever it is about: the first
+  of a conversation, and a later one once the reports changed. With Claude and Claude Code that goes
+  to Anthropic; with Ollama on this computer it stays here.
+- Without a question nothing is read or sent. The one exception is the briefing "when something
+  breaks", which is off for Claude unless you switch it on.
 - Whatever went along with a question or a briefing can be read below it, word for word, behind
   *What was sent*.
 - A note is read when you choose an entry on that very note, and sent with the question that
