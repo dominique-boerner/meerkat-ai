@@ -1,0 +1,16 @@
+<UserControl x:Class="Meerkat.Plugins.AI.Views.AIHeaderView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <Button DockPanel.Dock="Right"
+                Theme="{DynamicResource Overlay.IconButton}"
+                Content="&#xE710;"
+                ToolTip.Tip="New chat"
+                Command="{Binding NewChatCommand}" />
+        <TextBlock Text="{Binding ProviderTitle}"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   FontFamily="{DynamicResource Overlay.MonoFont}"
+                   Foreground="{DynamicResource Overlay.TextMuted}" />
+    </DockPanel>
+</UserControl>

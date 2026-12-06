@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Meerkat.Plugins.AI/Meerkat.Plugins.AI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Meerkat.Plugins.AI.Tests/Meerkat.Plugins.AI.Tests.csproj" />
+  </Folder>
+</Solution>

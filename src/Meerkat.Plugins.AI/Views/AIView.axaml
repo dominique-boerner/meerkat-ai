@@ -1,0 +1,210 @@
+<UserControl x:Class="Meerkat.Plugins.AI.Views.AIView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        The theme of the shell is reached with DynamicResource, so the page looks like the built-in
+        ones. The panel provides the background and gives the page the height that is left.
+    -->
+    <UserControl.Resources>
+        <ControlTheme x:Key="LinkToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Overlay.TextMuted}" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ToggleButton">
+                    <TextBlock Background="Transparent" Text="{TemplateBinding Content}" TextDecorations="Underline" FontSize="11" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <!-- An answer stands as text on the page; a question is set off to the right. -->
+        <Style Selector="Border.bubble">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.bubble.user">
+            <Setter Property="Background" Value="{DynamicResource Overlay.SurfaceRaised}" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="56,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="StackPanel.sent.user">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Ellipse.source">
+            <Setter Property="Fill" Value="{DynamicResource Overlay.TextMuted}" />
+        </Style>
+        <Style Selector="Ellipse.source.shared">
+            <Setter Property="Fill" Value="{DynamicResource Overlay.Success}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Panel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Bottom">
+                <Button Theme="{DynamicResource Overlay.IconButton}" Content="&#xE76C;" ToolTip.Tip="Send (Enter)" Command="{Binding SendCommand}" IsVisible="{Binding !IsAnswering}" />
+                <Button Theme="{DynamicResource Overlay.IconButton}" Content="&#xE71A;" ToolTip.Tip="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsAnswering}" />
+            </Panel>
+            <Panel>
+                <TextBox x:Name="Input"
+                         Text="{Binding Input}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MaxHeight="120"
+                         Padding="8,6" />
+                <TextBlock Theme="{DynamicResource Overlay.Hint}"
+                           Text="{Binding InputHint}"
+                           Margin="11,0,0,0"
+                           IsHitTestVisible="False"
+                           IsVisible="{Binding Input, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            </Panel>
+        </DockPanel>
+
+        <!-- What the next question takes along: the reports of the widgets if asked for, and a note. -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" IsVisible="{Binding ShowsContext}">
+            <ToggleButton x:Name="WithReports"
+                          DockPanel.Dock="Left"
+                          Theme="{DynamicResource Overlay.Chip}"
+                          Content="With reports"
+                          Margin="0,0,8,0"
+                          IsChecked="{Binding IncludesReports}"
+                          IsVisible="{Binding CanIncludeReports}"
+                          ToolTip.Tip="{Binding IncludeReportsTip}" />
+            <Button DockPanel.Dock="Right"
+                    Theme="{DynamicResource Overlay.IconButton}"
+                    Content="&#xE711;"
+                    ToolTip.Tip="Do not send the note"
+                    Command="{Binding RemoveAttachmentCommand}"
+                    IsVisible="{Binding HasAttachment}" />
+            <TextBlock x:Name="Attachment" Theme="{DynamicResource Overlay.Hint}" Text="{Binding AttachmentText}" IsVisible="{Binding HasAttachment}" />
+        </DockPanel>
+
+        <!-- Shown until a model can be asked. Not an alert: a widget that is not set up is no problem. -->
+        <Border DockPanel.Dock="Top"
+                Margin="0,0,0,10"
+                Padding="12,10"
+                CornerRadius="6"
+                Background="{DynamicResource Overlay.SurfaceRaised}"
+                IsVisible="{Binding !IsSetUp}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Open settings" Margin="12,0,0,0" VerticalAlignment="Center" Click="OnOpenSettings" />
+                <TextBlock Text="{Binding SetupHint}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Overlay.Text}" />
+            </DockPanel>
+        </Border>
+
+        <!-- Something is wrong and nothing was said about it yet: what it is, and the offer to explain it. -->
+        <Border DockPanel.Dock="Top"
+                Margin="0,0,0,10"
+                Padding="14,12"
+                CornerRadius="6"
+                Background="{DynamicResource Overlay.SurfaceRaised}"
+                IsVisible="{Binding ShowsOffer}">
+            <StackPanel>
+                <TextBlock Text="{Binding AttentionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Overlay.Text}" />
+                <ItemsControl ItemsSource="{Binding Attention}" Focusable="False" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,2">
+                                <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{DynamicResource Overlay.Danger}" />
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource Overlay.Text}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DockPanel Margin="0,10,0,0">
+                    <Button DockPanel.Dock="Left"
+                            Theme="{DynamicResource Overlay.PrimaryButton}"
+                            Content="Write briefing"
+                            VerticalAlignment="Top"
+                            Margin="0,0,12,0"
+                            Command="{Binding WriteBriefingCommand}" />
+                    <TextBlock Text="{Binding OfferFinePrint}"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               FontSize="11"
+                               Foreground="{DynamicResource Overlay.TextMuted}" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Panel>
+            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False" ScrollChanged="OnScrollChanged">
+                <ItemsControl ItemsSource="{Binding Messages}" Focusable="False" Margin="0,0,6,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,12" IsVisible="{Binding !IsHidden}">
+                                <TextBlock Text="{Binding Caption}"
+                                           Theme="{DynamicResource Overlay.ColumnHeader}"
+                                           Margin="0,0,0,6"
+                                           IsVisible="{Binding IsBriefing}" />
+                                <Border Classes="bubble"
+                                        Classes.user="{Binding IsUser}"
+                                        IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <!-- Text that can be selected, so that an answer can be copied. -->
+                                    <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                </Border>
+                                <TextBlock Text="…" Foreground="{DynamicResource Overlay.TextMuted}" IsVisible="{Binding IsWaiting}" />
+                                <TextBlock Text="{Binding Error}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0"
+                                           Foreground="{DynamicResource Overlay.Danger}"
+                                           IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                                <!-- What left the widgets or the notes with this entry, word for word. -->
+                                <StackPanel Classes="sent"
+                                            Classes.user="{Binding IsUser}"
+                                            Margin="0,8,0,0"
+                                            IsVisible="{Binding SentText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <ToggleButton x:Name="ShowSent" Theme="{StaticResource LinkToggle}" Content="{Binding SentSummary}" HorizontalAlignment="Left" />
+                                    <Border Margin="0,6,0,0"
+                                            Padding="10,8"
+                                            CornerRadius="6"
+                                            BorderThickness="1"
+                                            BorderBrush="{DynamicResource Overlay.Border}"
+                                            IsVisible="{Binding #ShowSent.IsChecked}">
+                                        <SelectableTextBlock Text="{Binding SentText}"
+                                                             TextWrapping="Wrap"
+                                                             FontSize="11"
+                                                             FontFamily="{DynamicResource Overlay.MonoFont}"
+                                                             Foreground="{DynamicResource Overlay.TextMuted}" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Nothing is wrong and nothing was asked: the page says so, and what it would read. -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="400" IsVisible="{Binding ShowsQuiet}">
+                <TextBlock Text="{Binding QuietTitle}"
+                           HorizontalAlignment="Center"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Overlay.Text}" />
+                <TextBlock Text="{Binding QuietText}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,6,0,0"
+                           FontSize="11"
+                           Foreground="{DynamicResource Overlay.TextMuted}" />
+                <ItemsControl ItemsSource="{Binding Sources}" Focusable="False" HorizontalAlignment="Center" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel HorizontalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="3" Padding="9,2" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Overlay.Border}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Classes="source" Classes.shared="{Binding IsShared}" Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Text}" FontSize="11" Foreground="{DynamicResource Overlay.TextMuted}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

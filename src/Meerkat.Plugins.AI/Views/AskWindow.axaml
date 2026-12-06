@@ -1,0 +1,85 @@
+<Window x:Class="Meerkat.Plugins.AI.Views.AskWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Meerkat"
+        Width="620"
+        SizeToContent="Height"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        FontSize="12">
+    <!-- The margin leaves room for the shadow, which a borderless window would otherwise clip. -->
+    <Border Margin="24"
+            Background="{DynamicResource Overlay.SurfaceSolid}"
+            BorderBrush="{DynamicResource Overlay.Border}"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="16,12"
+            BoxShadow="0 4 24 0 #73000000">
+        <StackPanel>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left"
+                           Text="&#xE9D9;"
+                           FontFamily="{DynamicResource Overlay.IconFont}"
+                           FontSize="18"
+                           Foreground="{DynamicResource Overlay.Accent}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <Panel>
+                    <TextBox x:Name="Input"
+                             FontSize="16"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="0,6"
+                             TextChanged="OnInputChanged" />
+                    <TextBlock x:Name="Placeholder"
+                               FontSize="16"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Foreground="{DynamicResource Overlay.TextMuted}" />
+                </Panel>
+            </DockPanel>
+
+            <!-- The answer to what was asked here. Earlier ones are on the page in the panel. -->
+            <Border x:Name="AnswerArea"
+                    IsVisible="False"
+                    BorderBrush="{DynamicResource Overlay.Border}"
+                    BorderThickness="0,1,0,0"
+                    Margin="0,8,0,0"
+                    Padding="0,10,0,0">
+                <ScrollViewer x:Name="Scroll" MaxHeight="360" VerticalScrollBarVisibility="Auto" Focusable="False" ScrollChanged="OnScrollChanged">
+                    <StackPanel DataContext="{Binding LastAnswer}" Margin="0,0,6,0">
+                        <TextBlock Text="{Binding Caption}"
+                                   Theme="{DynamicResource Overlay.ColumnHeader}"
+                                   Margin="0,0,0,6"
+                                   IsVisible="{Binding Caption, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                        <TextBlock Text="…" Foreground="{DynamicResource Overlay.TextMuted}" IsVisible="{Binding IsWaiting, FallbackValue=False}" />
+                        <SelectableTextBlock x:Name="AnswerText" Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" />
+                        <TextBlock Text="{Binding Error}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Overlay.Danger}"
+                                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border BorderBrush="{DynamicResource Overlay.Border}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBlock Text="Enter" FontFamily="{DynamicResource Overlay.MonoFont}" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock Text=" ask" Foreground="{DynamicResource Overlay.TextMuted}" Margin="0,0,14,0" />
+                        <TextBlock Text="Ctrl+Enter" FontFamily="{DynamicResource Overlay.MonoFont}" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock Text=" open in panel" Foreground="{DynamicResource Overlay.TextMuted}" Margin="0,0,14,0" />
+                        <TextBlock Text="Esc" FontFamily="{DynamicResource Overlay.MonoFont}" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock Text=" close" Foreground="{DynamicResource Overlay.TextMuted}" />
+                    </StackPanel>
+                    <TextBlock x:Name="Provider" Text="{Binding ProviderTitle}" Foreground="{DynamicResource Overlay.TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,0,14,0" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>
