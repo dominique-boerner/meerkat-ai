@@ -196,7 +196,7 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
 
     public string BriefingHint => BriefAutomatically
         ? "A briefing is written as soon as a widget reports that something is wrong. What the widgets share is sent to the model without asking."
-        : "Nothing is read or sent until you ask for a briefing.";
+        : "A briefing is written when you ask for one. What the widgets share goes along with every question you ask, and with nothing else.";
 
     public string NotesHint => WritesNotes
         ? $"When you ask it to write something down, or ask for an assessment worth keeping, the model writes a note: a line into the scratchpad, or a note of its own {(NotesFolder.Trim().Length == 0 ? "at the top level of your notes" : $"in the folder \"{NotesFolder.Trim()}\"")}. Under the answer you read where it went. Needs the Notes widget."

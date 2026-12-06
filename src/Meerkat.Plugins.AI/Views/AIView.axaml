@@ -59,16 +59,8 @@
             </Panel>
         </DockPanel>
 
-        <!-- What the next question takes along: the reports of the widgets if asked for, and a note. -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" IsVisible="{Binding ShowsContext}">
-            <ToggleButton x:Name="WithReports"
-                          DockPanel.Dock="Left"
-                          Theme="{DynamicResource Overlay.Chip}"
-                          Content="With reports"
-                          Margin="0,0,8,0"
-                          IsChecked="{Binding IncludesReports}"
-                          IsVisible="{Binding CanIncludeReports}"
-                          ToolTip.Tip="{Binding IncludeReportsTip}" />
+        <!-- The note the next question takes along. What the widgets report goes along by itself. -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" IsVisible="{Binding HasAttachment}">
             <Button DockPanel.Dock="Right"
                     Theme="{DynamicResource Overlay.IconButton}"
                     Content="&#xE711;"

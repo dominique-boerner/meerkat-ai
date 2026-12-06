@@ -79,11 +79,8 @@ public class ViewTests
         viewModel.RefreshReports();
         var window = Headless.Show(new AIView(viewModel, () => { }));
 
-        // A widget shares, so a question may take its reports along; nothing is attached yet.
-        var withReports = window.All<ToggleButton>().Single(toggle => toggle.Content as string == "With reports");
-        Assert.True(withReports.IsEffectivelyVisible);
-        window.Click(withReports);
-        Assert.True(viewModel.IncludesReports);
+        // What the widgets report goes along by itself, so there is nothing to switch on; no note is attached yet.
+        Assert.DoesNotContain(window.All<ToggleButton>(), toggle => toggle.Content as string == "With reports");
         Assert.DoesNotContain(Texts(window), text => text.StartsWith("Note ", StringComparison.Ordinal));
 
         Assert.True(viewModel.Attach(new ChatAttachment("Release plan", "Ship on Friday.")));

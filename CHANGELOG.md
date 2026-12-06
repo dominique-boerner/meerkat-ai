@@ -16,8 +16,16 @@ What changed in the plugin, version by version. The format follows
 - *The model may write notes* in the settings, which is on. Switched off, the model is not told about
   your notes.
 
+### Removed
+
+- *With reports* above the input: the reports go along by themselves.
+
 ### Changed
 
+- What the widgets report goes along with a question by itself: with the first of a conversation, and
+  with a later one once the reports changed. Until now it took *With reports* above the input, which
+  the window of the hotkey did not have, so a question such as "Can we release?" was answered without
+  anything to go by. What was sent can still be read under the question.
 - The plugin needs Meerkat 2.3 or later: it is built against the contracts 2.2, which let a plugin
   write notes.
 
