@@ -8,7 +8,7 @@
   <Id>Meerkat.Plugins.AI</Id>
   <Name>AI</Name>
   <Author>Dominique Börner</Author>
-  <Description>Ask a model of Claude, Claude Code or Ollama without leaving your work: about what the widgets report, why a pipeline failed, or a note, and have it write down what is worth keeping. What the widgets report goes along with a question; without one, nothing is read or sent.</Description>
+  <Description>Ask Claude, Claude Code or Ollama without leaving your work: about what the widgets report, why a pipeline failed, or a note, and have it write down what is worth keeping. Nothing is read or sent without a question.</Description>
   <Repository>https://github.com/dominique-boerner/meerkat-ai</Repository>
   <Platforms>
     <Platform>windows</Platform>
