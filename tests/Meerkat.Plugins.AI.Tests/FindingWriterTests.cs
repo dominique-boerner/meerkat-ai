@@ -52,19 +52,17 @@ public class FindingWriterTests
         Assert.EndsWith($"[Git] Failed pipeline · shop · main · #11\n{Log}", turn.Text);
 
         Assert.True(result.Succeeded);
-        Assert.Equal("The test looks for the queue orders.import, which does not exist.", result.Message);
+        Assert.Equal("The test looks for the queue orders.import, which does not exist.\n\nDeclare the queue in the test environment.", result.Message);
 
         // The lines in the order of the report and with their numbers, whatever order the model chose;
-        // then what to do, and what was sent where.
+        // then what was sent where. What to do is read with the cause.
         var detail = result.Detail!.ReplaceLineEndings("\n").Split('\n');
         Assert.Equal("   3  OrderImportIT > importsOrdersFromQueue() FAILED", detail[0]);
         Assert.Equal("   4  reply-code=404, reply-text=NOT_FOUND - no queue 'orders.import'", detail[1]);
         Assert.Equal(string.Empty, detail[2]);
-        Assert.Equal("Next: Declare the queue in the test environment.", detail[3]);
-        Assert.Equal(string.Empty, detail[4]);
-        Assert.StartsWith("Fake · model · ", detail[5]);
-        Assert.EndsWith($"sent: 5 lines, {Log.Length} characters of what Git reports.", detail[5]);
-        Assert.Equal(6, detail.Length);
+        Assert.StartsWith("Fake · model · ", detail[3]);
+        Assert.EndsWith($"sent: 5 lines, {Log.Length} characters of what Git reports.", detail[3]);
+        Assert.Equal(4, detail.Length);
     }
 
     [Fact]
@@ -74,9 +72,9 @@ public class FindingWriterTests
 
         var result = await _writer.ExplainAsync(_failed, CancellationToken.None);
 
-        Assert.Equal("The database was down.", result.Message);
+        Assert.Equal("The database was down.\n\nStart it.", result.Message);
         Assert.DoesNotContain("refused", result.Detail);
-        Assert.StartsWith("Next: Start it.", result.Detail);
+        Assert.StartsWith("Fake · model · ", result.Detail);
     }
 
     [Fact]

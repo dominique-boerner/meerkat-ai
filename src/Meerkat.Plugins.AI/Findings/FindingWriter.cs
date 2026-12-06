@@ -48,8 +48,9 @@ public sealed class FindingWriter(IChatProviderSource providers, TimeProvider? t
     };
 
     /// <summary>
-    /// Looks into one report. The message of the result is the probable cause; the detail holds the
-    /// lines of the report that show it, what to do next, and what was sent where.
+    /// Looks into one report. The message of the result is the probable cause and, in a paragraph of
+    /// its own, what to do first; the detail holds the lines of the report that show the cause, and
+    /// what was sent where.
     /// </summary>
     public async Task<WidgetActionResult> ExplainAsync(WidgetReportContext context, CancellationToken cancellationToken)
     {
@@ -93,16 +94,6 @@ public sealed class FindingWriter(IChatProviderSource providers, TimeProvider? t
             detail.AppendLine(CultureInfo.InvariantCulture, $"{number.ToString(CultureInfo.InvariantCulture),4}  {line}");
         }
 
-        if (next is not null)
-        {
-            if (evidence.Count > 0)
-            {
-                detail.AppendLine();
-            }
-
-            detail.AppendLine(CultureInfo.InvariantCulture, $"Next: {next}");
-        }
-
         if (detail.Length > 0)
         {
             detail.AppendLine();
@@ -110,7 +101,8 @@ public sealed class FindingWriter(IChatProviderSource providers, TimeProvider? t
 
         // Said with every answer: the report left the widget, and for Claude the computer.
         detail.Append(CultureInfo.InvariantCulture, $"{title} · {seconds} s · sent: {lines.Length} lines, {text.Length} characters of what {context.WidgetTitle} reports.");
-        return WidgetActionResult.Success(cause, detail.ToString());
+        // What to do first is read like the cause, so it stands with it and not among the lines of the log.
+        return WidgetActionResult.Success(next is null ? cause : $"{cause}\n\n{next}", detail.ToString());
     }
 
     /// <summary>

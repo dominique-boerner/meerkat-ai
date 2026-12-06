@@ -18,6 +18,8 @@ What changed in the plugin, version by version. The format follows
 
 - The action on what a widget reports is called *Why did it fail?* instead of *Why?*, as it is now
   read in a menu and not on a button.
+- What to do first is said with the cause, as text to read, and no longer among the lines of the log
+  under a label *Next:*.
 - The plugin is built against the package of the contracts on nuget.org; the source of Meerkat is no
   longer needed.
 
