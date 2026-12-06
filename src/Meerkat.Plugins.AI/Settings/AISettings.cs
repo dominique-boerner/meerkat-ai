@@ -7,6 +7,9 @@ public enum AIProviderKind
 {
     Claude,
     Ollama,
+
+    /// <summary>Claude Code, the command line of Anthropic, with its own sign-in instead of an API key.</summary>
+    ClaudeCode,
 }
 
 /// <summary>What is kept in the settings file. The API key is not among it.</summary>
@@ -22,6 +25,9 @@ public sealed class AISettings
 
     /// <summary>Empty until the user chose one of the models Ollama has.</summary>
     public string OllamaModel { get; set; } = string.Empty;
+
+    /// <summary>The model Claude Code is asked for; "default" leaves it to what Claude Code is set to.</summary>
+    public string ClaudeCodeModel { get; set; } = ClaudeCodeChatProvider.DefaultModel;
 
     /// <summary>
     /// Whether a briefing is written as soon as something breaks. Null leaves it to the provider: by
@@ -47,9 +53,12 @@ public sealed class AISettingsSource : IChatProviderSource
 
     private readonly IWidgetSettingsStore _store;
     private readonly IWidgetSecretStore _secrets;
+    private readonly Func<string?> _findClaudeCode;
 
-    public AISettingsSource(IWidgetSettingsStore store, IWidgetSecretStore secrets)
+    /// <param name="findClaudeCode">Replaces the search for Claude Code on this computer in tests.</param>
+    public AISettingsSource(IWidgetSettingsStore store, IWidgetSecretStore secrets, Func<string?>? findClaudeCode = null)
     {
+        _findClaudeCode = findClaudeCode ?? ClaudeCodeChatProvider.Find;
         _store = store;
         _secrets = secrets;
         Current = store.Load<AISettings>(AIWidget.WidgetId);
@@ -71,17 +80,26 @@ public sealed class AISettingsSource : IChatProviderSource
     /// <summary>True if no key is stored but the environment brings one, as it does for other tools of Anthropic.</summary>
     public bool UsesApiKeyOfEnvironment => !HasStoredApiKey && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ApiKeyVariable));
 
-    public string Title => Current.Provider == AIProviderKind.Claude
-        ? $"Claude · {Current.ClaudeModel}"
-        : $"Ollama · {(Current.OllamaModel.Length == 0 ? "no model" : Current.OllamaModel)}";
+    public string Title => Current.Provider switch
+    {
+        AIProviderKind.Claude => $"Claude · {Current.ClaudeModel}",
+        AIProviderKind.ClaudeCode => Current.ClaudeCodeModel is "" or ClaudeCodeChatProvider.DefaultModel ? "Claude Code" : $"Claude Code · {Current.ClaudeCodeModel}",
+        _ => $"Ollama · {(Current.OllamaModel.Length == 0 ? "no model" : Current.OllamaModel)}",
+    };
+
+    /// <summary>Where Claude Code is installed, or null if it is not.</summary>
+    public string? ClaudeCodePath => _findClaudeCode();
 
     public bool BriefsAutomatically => Current.BriefAutomatically ?? Current.Provider == AIProviderKind.Ollama;
+
+    public const string MissingClaudeCode = "Claude Code is not installed on this computer, or not on the PATH. Install it and sign in, or choose another provider in the settings.";
 
     public string? SetupHint => Current.Provider switch
     {
         AIProviderKind.Claude when ApiKey is null => "Enter an API key for Claude in the settings, or choose Ollama there to use a model on this computer.",
         AIProviderKind.Ollama when AISettings.ParseEndpoint(Current.OllamaEndpoint) is null => "The address of Ollama in the settings is not a web address.",
         AIProviderKind.Ollama when Current.OllamaModel.Length == 0 => "Choose one of the models of Ollama in the settings.",
+        AIProviderKind.ClaudeCode when ClaudeCodePath is null => MissingClaudeCode,
         _ => null,
     };
 
@@ -96,9 +114,12 @@ public sealed class AISettingsSource : IChatProviderSource
             return null;
         }
 
-        return Current.Provider == AIProviderKind.Claude
-            ? new ClaudeChatProvider(ApiKey, Current.ClaudeModel)
-            : new OllamaChatProvider(AISettings.ParseEndpoint(Current.OllamaEndpoint)!, Current.OllamaModel);
+        return Current.Provider switch
+        {
+            AIProviderKind.Claude => new ClaudeChatProvider(ApiKey, Current.ClaudeModel),
+            AIProviderKind.ClaudeCode => new ClaudeCodeChatProvider(ClaudeCodePath!, Current.ClaudeCodeModel),
+            _ => new OllamaChatProvider(AISettings.ParseEndpoint(Current.OllamaEndpoint)!, Current.OllamaModel),
+        };
     }
 
     /// <summary>A provider for Claude with the key that is in use, to read the models of the account; null without a key.</summary>

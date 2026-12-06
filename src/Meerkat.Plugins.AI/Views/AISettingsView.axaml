@@ -28,6 +28,7 @@
         <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Answers come from" />
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
             <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="Claude" GroupName="AIProvider" IsChecked="{Binding IsClaude}" />
+            <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="Claude Code" GroupName="AIProvider" IsChecked="{Binding IsClaudeCode}" Margin="4,0,0,0" />
             <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="Ollama" GroupName="AIProvider" IsChecked="{Binding IsOllama}" Margin="4,0,0,0" />
         </StackPanel>
 
@@ -42,7 +43,7 @@
         </StackPanel>
         <TextBlock Classes="status" Text="{Binding BriefingHint}" />
 
-        <Grid Margin="0,18,0,0" ColumnDefinitions="*,24,*">
+        <Grid Margin="0,18,0,0" ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto">
             <StackPanel Grid.Column="0">
                 <TextBlock Theme="{DynamicResource Overlay.SectionTitle}" Text="Claude" />
                 <DockPanel Margin="0,10,0,0">
@@ -97,6 +98,30 @@
                             Margin="6,0,0,0"
                             Command="{Binding LoadOllamaModelsCommand}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding OllamaModels}" SelectedItem="{Binding OllamaModel}" />
+                </DockPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="0" Grid.Row="1" Margin="0,22,0,0">
+                <DockPanel HorizontalAlignment="Left">
+                    <ContentControl DockPanel.Dock="Right" Theme="{DynamicResource Overlay.Info}" VerticalAlignment="Center" Margin="6,0,0,0"
+                                    ToolTip.Tip="Claude Code is the command line of Anthropic. Meerkat starts it for every question, as it is installed and signed in on this computer: no API key is needed, and what is asked counts towards the plan of that sign-in. It is only asked to answer: it gets no tools, and none of what you set up for your projects. Questions and answers are sent to Anthropic." />
+                    <TextBlock Theme="{DynamicResource Overlay.SectionTitle}" Text="Claude Code" />
+                </DockPanel>
+                <TextBlock x:Name="ClaudeCodeStatusText"
+                           Classes="status"
+                           Classes.failed="{Binding ClaudeCodeFailed}"
+                           Text="{Binding ClaudeCodeStatus}"
+                           IsVisible="{Binding ClaudeCodeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Model" Margin="0,14,0,0" />
+                <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right"
+                            Theme="{DynamicResource Overlay.IconButton}"
+                            Content="&#xE72C;"
+                            ToolTip.Tip="Look for Claude Code again"
+                            Margin="6,0,0,0"
+                            Command="{Binding CheckClaudeCodeCommand}" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding ClaudeCodeModels}" SelectedItem="{Binding ClaudeCodeModel}" />
                 </DockPanel>
             </StackPanel>
         </Grid>

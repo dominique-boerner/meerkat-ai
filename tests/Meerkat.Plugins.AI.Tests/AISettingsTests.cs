@@ -14,12 +14,15 @@ public class AISettingsTests
     private readonly FakeSettingsStore _store = new();
     private readonly FakeSecretStore _secrets = new();
 
+    // Where Claude Code is installed, as far as these tests are concerned: nowhere, unless one says so.
+    private string? _claudeCode;
+
     public AISettingsTests() => Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", null);
 
     [Fact]
     public void Claude_without_a_key_is_not_set_up()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
 
         Assert.NotNull(source.SetupHint);
         Assert.Null(source.Create());
@@ -30,7 +33,7 @@ public class AISettingsTests
     public void Claude_with_a_stored_key_answers()
     {
         _secrets.Write(SecretKey, "sk-ant-test");
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
 
         Assert.Null(source.SetupHint);
         Assert.True(source.HasStoredApiKey);
@@ -43,7 +46,7 @@ public class AISettingsTests
         Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", "sk-ant-from-environment");
         try
         {
-            var source = new AISettingsSource(_store, _secrets);
+            var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
 
             Assert.Null(source.SetupHint);
             Assert.True(source.UsesApiKeyOfEnvironment);
@@ -61,7 +64,7 @@ public class AISettingsTests
     [InlineData("ftp://box", "llama3.2", "The address of Ollama in the settings is not a web address.")]
     public void Ollama_says_what_is_missing(string endpoint, string model, string hint)
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         source.Update(new AISettings { Provider = AIProviderKind.Ollama, OllamaEndpoint = endpoint, OllamaModel = model });
 
         Assert.Equal(hint, source.SetupHint);
@@ -71,7 +74,7 @@ public class AISettingsTests
     [Fact]
     public void Ollama_with_a_model_answers_and_needs_no_key()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         source.Update(new AISettings { Provider = AIProviderKind.Ollama, OllamaModel = "llama3.2" });
 
         Assert.Null(source.SetupHint);
@@ -82,7 +85,7 @@ public class AISettingsTests
     [Fact]
     public void Every_change_is_stored_and_announced()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var changes = 0;
         source.Changed += (_, _) => changes++;
 
@@ -98,7 +101,7 @@ public class AISettingsTests
     [Fact]
     public void Settings_file_edited_by_hand_is_read_again()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var changes = 0;
         source.Changed += (_, _) => changes++;
 
@@ -112,7 +115,7 @@ public class AISettingsTests
     [Fact]
     public async Task Page_offers_the_models_of_Ollama_and_keeps_the_stored_one_in_the_list()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         source.Update(new AISettings { Provider = AIProviderKind.Ollama, OllamaModel = "gone:latest" });
         var ollama = new FakeChatProvider { Models = ["llama3.2", "qwen"] };
 
@@ -130,9 +133,67 @@ public class AISettingsTests
     }
 
     [Fact]
+    public void Claude_Code_needs_no_key_but_has_to_be_installed()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        source.Update(new AISettings { Provider = AIProviderKind.ClaudeCode });
+
+        Assert.Equal(AISettingsSource.MissingClaudeCode, source.SetupHint);
+        Assert.Null(source.Create());
+        Assert.Equal("Claude Code", source.Title);
+        Assert.False(source.BriefsAutomatically);
+
+        _claudeCode = "/usr/bin/claude";
+        source.Update(new AISettings { Provider = AIProviderKind.ClaudeCode, ClaudeCodeModel = "sonnet" });
+
+        Assert.Null(source.SetupHint);
+        Assert.IsType<ClaudeCodeChatProvider>(source.Create());
+        Assert.Equal("Claude Code · sonnet", source.Title);
+    }
+
+    [Fact]
+    public async Task Page_says_whether_Claude_Code_was_found_and_stores_its_model()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        var asked = new List<string>();
+        var fails = false;
+        var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider(), readClaudeCodeVersion: (path, _) =>
+        {
+            asked.Add(path);
+            return fails ? Task.FromException<string>(new ChatException("Claude Code did not answer.")) : Task.FromResult("2.1.337 (Claude Code)");
+        });
+        await page.Initialization;
+
+        Assert.True(page.ClaudeCodeFailed);
+        Assert.StartsWith("Not found.", page.ClaudeCodeStatus);
+        Assert.Empty(asked);
+        Assert.Equal(["default", "fable", "opus", "sonnet", "haiku"], page.ClaudeCodeModels);
+        Assert.Equal("default", page.ClaudeCodeModel);
+
+        // It was installed while the page was open.
+        _claudeCode = "/usr/bin/claude";
+        await page.CheckClaudeCodeCommand.ExecuteAsync(null);
+
+        Assert.False(page.ClaudeCodeFailed);
+        Assert.Equal("Found · 2.1.337 (Claude Code). Answers go through its sign-in, not through an API key.", page.ClaudeCodeStatus);
+        Assert.Equal(["/usr/bin/claude"], asked);
+
+        page.IsClaudeCode = true;
+        page.ClaudeCodeModel = "opus";
+        var stored = _store.Load<AISettings>(AIWidget.WidgetId);
+        Assert.Equal((AIProviderKind.ClaudeCode, "opus"), (stored.Provider, stored.ClaudeCodeModel));
+        Assert.False(page.IsClaude);
+
+        fails = true;
+        await page.CheckClaudeCodeCommand.ExecuteAsync(null);
+        Assert.True(page.ClaudeCodeFailed);
+        Assert.Equal("Claude Code did not answer.", page.ClaudeCodeStatus);
+    }
+
+    [Fact]
     public async Task Page_stores_a_choice_at_once()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider { Models = ["llama3.2"] });
         await page.Initialization;
 
@@ -149,7 +210,7 @@ public class AISettingsTests
     [Fact]
     public async Task Page_does_not_store_an_address_that_is_none()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider());
         await page.Initialization;
 
@@ -169,7 +230,7 @@ public class AISettingsTests
     [Fact]
     public async Task Page_says_why_Ollama_could_not_be_asked()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var ollama = new FakeChatProvider { Failure = new ChatException("Ollama does not answer at localhost:11434. Is it running?") };
 
         var page = new AISettingsPageViewModel(source, _ => ollama);
@@ -183,7 +244,7 @@ public class AISettingsTests
     [Fact]
     public async Task Page_stores_a_typed_key_once_Claude_accepted_it()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var typed = new List<string?>();
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider(), key =>
         {
@@ -211,7 +272,7 @@ public class AISettingsTests
     [Fact]
     public async Task Page_does_not_store_a_key_Claude_refuses()
     {
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var page = new AISettingsPageViewModel(
             source,
             _ => new FakeChatProvider(),
@@ -232,7 +293,7 @@ public class AISettingsTests
     public async Task Page_removes_the_stored_key()
     {
         _secrets.Write(SecretKey, "sk-ant-test");
-        var source = new AISettingsSource(_store, _secrets);
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider(), _ => new FakeChatProvider { Models = ["claude-opus-5-5"] });
         await page.Initialization;
         Assert.True(page.HasStoredApiKey);

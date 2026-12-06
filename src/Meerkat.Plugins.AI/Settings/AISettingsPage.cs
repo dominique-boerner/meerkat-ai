@@ -22,6 +22,7 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     private readonly AISettingsSource _source;
     private readonly Func<Uri, IChatProvider> _createOllama;
     private readonly Func<string?, IChatProvider?> _createClaude;
+    private readonly Func<string, CancellationToken, Task<string>> _readClaudeCodeVersion;
     private bool _isLoading = true;
 
     // False as long as the user left it to the provider whether a briefing is written by itself.
@@ -30,6 +31,7 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClaude))]
     [NotifyPropertyChangedFor(nameof(IsOllama))]
+    [NotifyPropertyChangedFor(nameof(IsClaudeCode))]
     private AIProviderKind _provider;
 
     [ObservableProperty]
@@ -57,6 +59,15 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     private string? _claudeModel;
 
     [ObservableProperty]
+    private string? _claudeCodeModel;
+
+    [ObservableProperty]
+    private string _claudeCodeStatus = string.Empty;
+
+    [ObservableProperty]
+    private bool _claudeCodeFailed;
+
+    [ObservableProperty]
     private string _ollamaEndpoint;
 
     [ObservableProperty]
@@ -70,8 +81,14 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
 
     /// <param name="createOllama">Replaces Ollama in tests.</param>
     /// <param name="createClaude">Replaces Claude in tests. Is handed a newly typed key, or null for the one in use.</param>
-    public AISettingsPageViewModel(AISettingsSource source, Func<Uri, IChatProvider>? createOllama = null, Func<string?, IChatProvider?>? createClaude = null)
+    /// <param name="readClaudeCodeVersion">Replaces the start of Claude Code in tests. Is handed where it is installed.</param>
+    public AISettingsPageViewModel(
+        AISettingsSource source,
+        Func<Uri, IChatProvider>? createOllama = null,
+        Func<string?, IChatProvider?>? createClaude = null,
+        Func<string, CancellationToken, Task<string>>? readClaudeCodeVersion = null)
     {
+        _readClaudeCodeVersion = readClaudeCodeVersion ?? ClaudeCodeChatProvider.ReadVersionAsync;
         _source = source;
         _createOllama = createOllama ?? (endpoint => new OllamaChatProvider(endpoint, string.Empty));
         _createClaude = createClaude ?? source.CreateClaude;
@@ -86,11 +103,13 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         _claudeModel = current.ClaudeModel;
         Offer(OllamaModels, [], current.OllamaModel);
         _ollamaModel = current.OllamaModel.Length == 0 ? null : current.OllamaModel;
+        Offer(ClaudeCodeModels, ClaudeCodeChatProvider.KnownModels, current.ClaudeCodeModel);
+        _claudeCodeModel = current.ClaudeCodeModel.Length == 0 ? ClaudeCodeChatProvider.DefaultModel : current.ClaudeCodeModel;
         _claudeStatus = source.UsesApiKeyOfEnvironment ? "Uses the key of the environment variable ANTHROPIC_API_KEY." : string.Empty;
         _isLoading = false;
 
         // What can be chosen is read right away, so the lists are complete without asking for them.
-        Initialization = Task.WhenAll(LoadClaudeModelsAsync(newApiKey: null), LoadOllamaModelsAsync());
+        Initialization = Task.WhenAll(LoadClaudeModelsAsync(newApiKey: null), LoadOllamaModelsAsync(), CheckClaudeCodeAsync());
     }
 
     /// <summary>Raised when a typed key was stored, for the view to empty the field it cannot be bound to.</summary>
@@ -102,6 +121,20 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     public ObservableCollection<string> ClaudeModels { get; } = [];
 
     public ObservableCollection<string> OllamaModels { get; } = [];
+
+    public ObservableCollection<string> ClaudeCodeModels { get; } = [];
+
+    public bool IsClaudeCode
+    {
+        get => Provider == AIProviderKind.ClaudeCode;
+        set
+        {
+            if (value)
+            {
+                Provider = AIProviderKind.ClaudeCode;
+            }
+        }
+    }
 
     public bool IsClaude
     {
@@ -171,6 +204,30 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         ClaudeStatus = _source.UsesApiKeyOfEnvironment ? "Uses the key of the environment variable ANTHROPIC_API_KEY." : string.Empty;
     }
 
+    /// <summary>Looks for Claude Code and asks it for its version: also again, once it was installed while the page was open.</summary>
+    [RelayCommand]
+    private async Task CheckClaudeCodeAsync()
+    {
+        if (_source.ClaudeCodePath is not { } path)
+        {
+            ClaudeCodeFailed = true;
+            ClaudeCodeStatus = "Not found. Install Claude Code and sign in with it once; it has to be on the PATH.";
+            return;
+        }
+
+        try
+        {
+            var version = await _readClaudeCodeVersion(path, CancellationToken.None);
+            ClaudeCodeFailed = false;
+            ClaudeCodeStatus = $"Found · {version}. Answers go through its sign-in, not through an API key.";
+        }
+        catch (ChatException exception)
+        {
+            ClaudeCodeFailed = true;
+            ClaudeCodeStatus = exception.Message;
+        }
+    }
+
     /// <summary>Reads the models again, for a model that was pulled while the page was open.</summary>
     [RelayCommand]
     private Task LoadOllamaModelsAsync()
@@ -215,6 +272,8 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
 
     partial void OnOllamaModelChanged(string? value) => Store();
 
+    partial void OnClaudeCodeModelChanged(string? value) => Store();
+
     partial void OnOllamaEndpointChanged(string value)
     {
         if (_isLoading)
@@ -258,6 +317,7 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
             // An address that is none is not stored; the one stored last stays in place until it is right.
             OllamaEndpoint = AISettings.ParseEndpoint(OllamaEndpoint) is null ? stored.OllamaEndpoint : OllamaEndpoint.Trim(),
             OllamaModel = OllamaModel ?? string.Empty,
+            ClaudeCodeModel = ClaudeCodeModel ?? stored.ClaudeCodeModel,
             BriefAutomatically = _briefingChosen ? BriefAutomatically : null,
         });
     }

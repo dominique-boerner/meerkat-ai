@@ -120,13 +120,16 @@ public class ViewTests
         Assert.Contains("Fake · model", Texts(header));
         header.Close();
 
-        var source = new AISettingsSource(new FakeSettingsStore(), new FakeSecretStore());
+        var source = new AISettingsSource(new FakeSettingsStore(), new FakeSecretStore(), () => null);
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider { Models = ["llama3.2"] }, _ => null);
         await page.Initialization;
         var settings = Headless.Show(new AISettingsView { DataContext = page }, width: 640);
         Assert.Contains("Connected · 1 model", Texts(settings));
 
-        // One of the two, as the chips say.
+        Assert.Contains(Texts(settings), text => text.StartsWith("Not found.", StringComparison.Ordinal));
+        Assert.Equal(["Claude", "Claude Code", "Ollama"], settings.All<RadioButton>().Where(chip => chip.GroupName == "AIProvider").Select(chip => chip.Content as string));
+
+        // One of them, as the chips say.
         var ollama = settings.All<RadioButton>().Single(chip => chip.Content as string == "Ollama");
         settings.Click(ollama);
         Assert.Equal(AIProviderKind.Ollama, source.Current.Provider);
@@ -137,7 +140,7 @@ public class ViewTests
     public Task Settings_store_a_key_once_Claude_accepted_it_and_empty_the_field() => Headless.Run(async () =>
     {
         var secrets = new FakeSecretStore();
-        var source = new AISettingsSource(new FakeSettingsStore(), secrets);
+        var source = new AISettingsSource(new FakeSettingsStore(), secrets, () => null);
         var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider(), key => key is null ? null : new FakeChatProvider { Models = ["claude-opus-5-5"] });
         await page.Initialization;
         var window = Headless.Show(new AISettingsView { DataContext = page }, width: 640);
