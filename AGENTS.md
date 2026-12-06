@@ -53,6 +53,8 @@ in the version Meerkat brings.
   a note) is added in `StartAsync` and taken back in `StopAsync`.
 - Nothing a widget shares and no note is read or sent before the user asked for it, and what was
   sent can be read on the page. Keep it that way for whatever is added.
+- Nothing is written into the notes unseen: what the model noted, and where, is said under the
+  answer. The model gets no tools; it asks for a note in its answer, and the Notes widget writes it.
 - Leave what Meerkat brings out of the folder of the plugin: the contracts and Avalonia.
 - The plugin is built against one major version of the contracts; a Meerkat that brings another
   refuses it.

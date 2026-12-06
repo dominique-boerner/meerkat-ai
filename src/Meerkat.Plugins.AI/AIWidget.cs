@@ -41,7 +41,7 @@ public sealed class AIWidget : IOverlayWidget
         _commands = commands;
         _settings = new AISettingsSource(settingsStore, secretStore);
         _reports = app.Reports;
-        _viewModel = new ChatViewModel(_settings, _reports);
+        _viewModel = new ChatViewModel(_settings, _reports, notes: new NoteTaker(app.Notes, () => _settings.Current));
         _findingWriter = new FindingWriter(_settings);
         _notes = app.Notes;
         _noteQuestions = new NoteQuestions(_viewModel, _settings, ShowPage);

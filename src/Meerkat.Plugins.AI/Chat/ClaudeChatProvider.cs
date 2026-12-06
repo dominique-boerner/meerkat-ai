@@ -44,14 +44,17 @@ public sealed class ClaudeChatProvider : IChatProvider
         _model = model;
     }
 
-    public async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
+        AnswerAsync(conversation, instructions: null, cancellationToken);
+
+    public async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var withFallback = ModelsWithFallback.Contains(_model);
         var parameters = new MessageCreateParams
         {
             Model = _model,
             MaxTokens = 64000,
-            System = ChatPrompt.System,
+            System = ChatPrompt.SystemWith(instructions),
             Messages = [.. conversation.Select(ToParam)],
             Betas = withFallback ? [FallbackBeta] : null,
             Fallbacks = withFallback ? (BetaFallbacksParam)new Default() : null,

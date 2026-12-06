@@ -35,6 +35,15 @@ public sealed class AISettings
     /// </summary>
     public bool? BriefAutomatically { get; set; }
 
+    /// <summary>
+    /// Whether the model may write into the notes: when asked to note something, or where an answer is
+    /// one to keep. What it wrote and where is said under the answer.
+    /// </summary>
+    public bool WritesNotes { get; set; } = true;
+
+    /// <summary>The folder of the notes in which a note of its own is created; empty for the top level.</summary>
+    public string NotesFolder { get; set; } = "AI";
+
     /// <summary>The address as a web address, or null if what is stored is none, as after an edit of the file by hand.</summary>
     public static Uri? ParseEndpoint(string text) =>
         Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)

@@ -6,6 +6,21 @@ What changed in the plugin, version by version. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The model writes notes: ask it to write something down, or for an assessment worth keeping, and it
+  adds a line to the scratchpad or creates a note of its own, in the folder `AI` unless the settings
+  name another. Under the answer you read where the note went, or why it could not be written. Where
+  the model is not sure, it asks first. With every provider, and without giving any of them a tool:
+  the note is asked for in the text of the answer and written by the Notes widget.
+- *The model may write notes* in the settings, which is on. Switched off, the model is not told about
+  your notes.
+
+### Changed
+
+- The plugin needs Meerkat 2.3 or later: it is built against the contracts 2.2, which let a plugin
+  write notes.
+
 ## [2.1.0] - 2026-12-06
 
 The first version with a release to download. It runs in Meerkat 2.0 and later, on Windows and Linux.

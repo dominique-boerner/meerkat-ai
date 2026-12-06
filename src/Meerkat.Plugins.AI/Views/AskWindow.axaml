@@ -63,6 +63,13 @@
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource Overlay.Danger}"
                                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                        <TextBlock x:Name="NotedText"
+                                   Text="{Binding Noted}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Overlay.TextMuted}"
+                                   IsVisible="{Binding Noted, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

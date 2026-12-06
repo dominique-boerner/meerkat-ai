@@ -15,6 +15,9 @@ widgets report, and your notes, each only when you ask for it.
   with the next question: "Why is main red?"
 - **Why did it fail?** on what a widget reports, such as in the menu of a failed pipeline in the Git
   widget: the probable cause, the lines of the log that show it, and what to do next.
+- **Notes it writes for you.** Ask it to write something down, or for an assessment worth keeping,
+  and it writes the note itself: a line into your scratchpad, or a note of its own. Under the answer
+  you read where it went. Where it is not sure, it asks first.
 - **In the menu of a note:** *Summarize with AI* and *Ask AI about this note*. Both open the page
   with the note attached to the conversation.
 - **Claude, Claude Code or Ollama.** Answers come from the Claude API, from Claude Code as it is
@@ -38,9 +41,24 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
 - A note is read when you choose an entry on that very note, and sent with the question that
   follows. A note of more than 40,000 characters is cut off there, and the model is told so.
 
+## What it writes, and where
+
+- With the Notes widget running, the model is told that it can write notes, and asks for one by
+  ending its answer with a block that the plugin takes out and hands to the Notes widget. It gets no
+  tool for it and no access to your files: the Notes widget writes, where it writes all notes.
+- A note without a title becomes a line in the scratchpad. One with a title becomes a note of its
+  own in the folder `AI` of your notes, which the settings can change. It never replaces a note: where
+  the title is taken, the new one gets a number.
+- Whatever was written is said under the answer, *Noted in AI/Release status.md*, and so is why a
+  note could not be written. An answer that was stopped or broke off writes nothing.
+- A note is written when you ask for one, or for an assessment to keep; that judgement is the
+  model's, and a small model may get it wrong. *The model may write notes* in the settings switches
+  it off: the model is then not told about your notes at all.
+
 ## Installing it
 
-It needs [Meerkat](https://github.com/dominique-boerner/meerkat) 2.0 or later, on Windows or Linux.
+It needs [Meerkat](https://github.com/dominique-boerner/meerkat) 2.3 or later, on Windows or Linux.
+The versions of the plugin up to 2.1 run in Meerkat 2.0 and later.
 
 1. Download `Meerkat.Plugins.AI.zip` from the
    [latest release](https://github.com/dominique-boerner/meerkat-ai/releases/latest).
@@ -118,7 +136,7 @@ widget is in the panel and the settings.
 | `AIWidget.cs` | The widget: page, header, settings, hotkey and actions, and what it adds to Meerkat while it runs. |
 | `Chat/` | `IChatProvider` and its three implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `ClaudeCodeChatProvider` runs the command line of Claude Code and reads its stream, `OllamaChatProvider` uses the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
 | `Findings/` | *Why did it fail?* on a report of a widget. |
-| `Notes/` | The entries in the menu of a note. |
+| `Notes/` | The entries in the menu of a note, and `NoteTaker`, which finds the notes a model asks for in its answer and has them written. |
 | `Settings/` | What is stored, the key in the keyring, and the page of the settings. |
 | `ViewModels/ChatViewModel.cs` | The briefing and the conversation, shared by the page and the window of the hotkey. |
 | `Views/` | The page, its header, the settings and the window of the hotkey, in Avalonia. |
@@ -126,10 +144,11 @@ widget is in the panel and the settings.
 
 A further provider implements `IChatProvider` and is created in `AISettingsSource.Create`.
 
-The plugin is built against the contracts of Meerkat, version 2.0. A Meerkat that brings another
-major version refuses it.
+The plugin is built against the contracts of Meerkat, version 2.2, which Meerkat brings since 2.3: they
+let a plugin write notes. A Meerkat that brings an older minor version or another major version
+refuses it.
 
-One test asks the real Claude Code, and only when the environment variable `MEERKAT_AI_LIVE` is set:
+A few tests ask the real Claude Code, and only when the environment variable `MEERKAT_AI_LIVE` is set:
 it needs Claude Code installed and signed in. Everything else runs against canned answers and
 reaches neither the network nor a model.
 

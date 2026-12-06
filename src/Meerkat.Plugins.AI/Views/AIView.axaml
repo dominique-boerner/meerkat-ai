@@ -149,6 +149,14 @@
                                            Foreground="{DynamicResource Overlay.Danger}"
                                            IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
+                                <!-- Where the model wrote a note, or why it could not: nothing is written unseen. -->
+                                <TextBlock Text="{Binding Noted}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource Overlay.TextMuted}"
+                                           IsVisible="{Binding Noted, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
                                 <!-- What left the widgets or the notes with this entry, word for word. -->
                                 <StackPanel Classes="sent"
                                             Classes.user="{Binding IsUser}"

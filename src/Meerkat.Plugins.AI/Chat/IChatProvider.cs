@@ -7,7 +7,12 @@ public interface IChatProvider
     /// Answers the last turn of the conversation and returns the answer piece by piece, as it is written.
     /// </summary>
     /// <exception cref="ChatException">The answer could not be given; the message says why, for the user.</exception>
-    IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken);
+    IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
+        AnswerAsync(conversation, instructions: null, cancellationToken);
+
+    /// <summary>Answers like the above, with something the model is told for this answer on top of <see cref="ChatPrompt.System"/>.</summary>
+    /// <param name="instructions">What the model is told in addition, such as that it can write notes; null for nothing.</param>
+    IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, CancellationToken cancellationToken);
 
     /// <summary>
     /// Answers like <see cref="AnswerAsync"/>, but straight away where the model would otherwise think it

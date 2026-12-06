@@ -79,6 +79,14 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     [ObservableProperty]
     private string? _ollamaModel;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NotesHint))]
+    private bool _writesNotes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NotesHint))]
+    private string _notesFolder;
+
     /// <param name="createOllama">Replaces Ollama in tests.</param>
     /// <param name="createClaude">Replaces Claude in tests. Is handed a newly typed key, or null for the one in use.</param>
     /// <param name="readClaudeCodeVersion">Replaces the start of Claude Code in tests. Is handed where it is installed.</param>
@@ -98,6 +106,8 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         _briefingChosen = current.BriefAutomatically is not null;
         _briefAutomatically = source.BriefsAutomatically;
         _ollamaEndpoint = current.OllamaEndpoint;
+        _writesNotes = current.WritesNotes;
+        _notesFolder = current.NotesFolder;
         _hasStoredApiKey = source.HasStoredApiKey;
         Offer(ClaudeModels, ClaudeChatProvider.KnownModels, current.ClaudeModel);
         _claudeModel = current.ClaudeModel;
@@ -188,6 +198,10 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         ? "A briefing is written as soon as a widget reports that something is wrong. What the widgets share is sent to the model without asking."
         : "Nothing is read or sent until you ask for a briefing.";
 
+    public string NotesHint => WritesNotes
+        ? $"When you ask it to write something down, or ask for an assessment worth keeping, the model writes a note: a line into the scratchpad, or a note of its own {(NotesFolder.Trim().Length == 0 ? "at the top level of your notes" : $"in the folder \"{NotesFolder.Trim()}\"")}. Under the answer you read where it went. Needs the Notes widget."
+        : "The model is not told about your notes and writes none.";
+
     /// <summary>The key itself is never read back into the page; dots stand in for it.</summary>
     public bool ShowStoredKeyPlaceholder => HasStoredApiKey && ApiKey.Length == 0;
 
@@ -268,6 +282,10 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         }
     }
 
+    partial void OnWritesNotesChanged(bool value) => Store();
+
+    partial void OnNotesFolderChanged(string value) => Store();
+
     partial void OnClaudeModelChanged(string? value) => Store();
 
     partial void OnOllamaModelChanged(string? value) => Store();
@@ -319,6 +337,8 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
             OllamaModel = OllamaModel ?? string.Empty,
             ClaudeCodeModel = ClaudeCodeModel ?? stored.ClaudeCodeModel,
             BriefAutomatically = _briefingChosen ? BriefAutomatically : null,
+            WritesNotes = WritesNotes,
+            NotesFolder = NotesFolder.Trim(),
         });
     }
 

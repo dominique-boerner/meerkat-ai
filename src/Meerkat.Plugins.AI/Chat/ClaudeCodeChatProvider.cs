@@ -11,6 +11,9 @@ namespace Meerkat.Plugins.AI.Chat;
 /// <param name="Quickly">True for a short question whose answer somebody is waiting for.</param>
 public sealed record ClaudeCodeRequest(string Executable, string? Model, string Prompt, bool Quickly)
 {
+    /// <summary>What Claude Code is told in addition for this answer, such as that it can write notes; null for nothing.</summary>
+    public string? Instructions { get; init; }
+
     /// <summary>
     /// The arguments of the run. Claude Code is only asked to answer: without tools, without what the
     /// user set up for their projects (CLAUDE.md, hooks, MCP servers, plugins), and without keeping the
@@ -26,7 +29,7 @@ public sealed record ClaudeCodeRequest(string Executable, string? Model, string 
         "--output-format", "stream-json",
         "--verbose",
         "--include-partial-messages",
-        "--system-prompt", ChatPrompt.System,
+        "--system-prompt", ChatPrompt.SystemWith(Instructions),
         .. Model is null ? Array.Empty<string>() : ["--model", Model],
         .. Quickly ? ["--effort", "low"] : Array.Empty<string>(),
     ];
@@ -60,10 +63,13 @@ public sealed class ClaudeCodeChatProvider : IChatProvider
     }
 
     public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
-        AnswerAsync(conversation, quickly: false, cancellationToken);
+        AnswerAsync(conversation, instructions: null, quickly: false, cancellationToken);
+
+    public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, CancellationToken cancellationToken) =>
+        AnswerAsync(conversation, instructions, quickly: false, cancellationToken);
 
     public IAsyncEnumerable<string> AnswerQuicklyAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
-        AnswerAsync(conversation, quickly: true, cancellationToken);
+        AnswerAsync(conversation, instructions: null, quickly: true, cancellationToken);
 
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken) => Task.FromResult(KnownModels);
 
@@ -154,9 +160,9 @@ public sealed class ClaudeCodeChatProvider : IChatProvider
         return prompt.ToString();
     }
 
-    private async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, bool quickly, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, bool quickly, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var request = new ClaudeCodeRequest(_executable, _model, ToPrompt(conversation), quickly);
+        var request = new ClaudeCodeRequest(_executable, _model, ToPrompt(conversation), quickly) { Instructions = instructions };
         var answered = false;
         await foreach (var line in _run(request, cancellationToken).ConfigureAwait(false))
         {

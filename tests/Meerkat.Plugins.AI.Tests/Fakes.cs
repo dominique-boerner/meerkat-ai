@@ -23,9 +23,16 @@ internal sealed class FakeChatProvider : IChatProvider
 
     public IReadOnlyList<string> Models { get; set; } = [];
 
-    public async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, [EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>What the model was told in addition, per answer; null where nothing was.</summary>
+    public List<string?> Instructions { get; } = [];
+
+    public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
+        AnswerAsync(conversation, instructions: null, cancellationToken);
+
+    public async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         Asked.Add(conversation);
+        Instructions.Add(instructions);
         foreach (var piece in Pieces)
         {
             yield return piece;
@@ -178,7 +185,7 @@ internal sealed class FakeWidgetReports : IMeerkatReports, IContributions<Widget
     };
 }
 
-/// <summary>Stands in for the Notes widget: takes the entries offered for the menu of a note.</summary>
+/// <summary>Stands in for the Notes widget: takes the entries offered for the menu of a note, and what is to be written.</summary>
 internal sealed class FakeNotes : IMeerkatNotes, IContributions<NoteContext>
 {
     public List<Contribution<NoteContext>> Offered { get; } = [];
@@ -192,6 +199,38 @@ internal sealed class FakeNotes : IMeerkatNotes, IContributions<NoteContext>
     }
 
     public IReadOnlyList<NoteMenuEntry> NoteMenuFor(NoteContext note) => throw new NotSupportedException();
+
+    /// <summary>False as while the Notes widget is not running.</summary>
+    public bool CanWrite { get; set; }
+
+    /// <summary>While set, nothing is written and this is the reason given.</summary>
+    public string? Failure { get; set; }
+
+    public List<string> QuickNotes { get; } = [];
+
+    public List<(string Title, string Markdown, string Folder)> Created { get; } = [];
+
+    public NoteWriteResult AddQuickNote(string text)
+    {
+        if (Failure is not null)
+        {
+            return NoteWriteResult.Failed(Failure);
+        }
+
+        QuickNotes.Add(text);
+        return NoteWriteResult.Written(new NoteContext("scratchpad", string.Empty, System.IO.Path.Combine("Notes", "scratchpad.md")));
+    }
+
+    public NoteWriteResult CreateNote(string title, string markdown, string folder = "")
+    {
+        if (Failure is not null)
+        {
+            return NoteWriteResult.Failed(Failure);
+        }
+
+        Created.Add((title, markdown, folder));
+        return NoteWriteResult.Written(new NoteContext(title, folder, System.IO.Path.Combine("Notes", folder, $"{title}.md")));
+    }
 
     private sealed class Withdrawal(Action withdraw) : IDisposable
     {
