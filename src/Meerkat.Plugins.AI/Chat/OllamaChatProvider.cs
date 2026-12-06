@@ -31,22 +31,25 @@ public sealed class OllamaChatProvider : IChatProvider
     }
 
     public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
-        AnswerAsync(conversation, think: null, cancellationToken);
+        AnswerAsync(conversation, instructions: null, think: null, cancellationToken);
+
+    public IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, CancellationToken cancellationToken) =>
+        AnswerAsync(conversation, instructions, think: null, cancellationToken);
 
     /// <summary>
     /// Without the thinking some models of Ollama do before they answer: for a question about ten lines
     /// of a log it adds nothing but most of a minute.
     /// </summary>
     public IAsyncEnumerable<string> AnswerQuicklyAsync(IReadOnlyList<ChatTurn> conversation, CancellationToken cancellationToken) =>
-        AnswerAsync(conversation, think: false, cancellationToken);
+        AnswerAsync(conversation, instructions: null, think: false, cancellationToken);
 
     /// <param name="think">Null leaves it to the model, and leaves the field out for a version of Ollama that does not know it.</param>
-    private async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, bool? think, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<string> AnswerAsync(IReadOnlyList<ChatTurn> conversation, string? instructions, bool? think, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var body = new ChatRequest(
             _model,
             [
-                new ChatRequestMessage("system", ChatPrompt.System),
+                new ChatRequestMessage("system", ChatPrompt.SystemWith(instructions)),
                 .. conversation.Select(turn => new ChatRequestMessage(turn.Role == ChatRole.User ? "user" : "assistant", turn.Text)),
             ],
             Stream: true,

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Meerkat.Abstractions;
 using Meerkat.Plugins.AI.Chat;
+using Meerkat.Plugins.AI.Notes;
 
 namespace Meerkat.Plugins.AI.ViewModels;
 
@@ -31,6 +32,10 @@ public sealed partial class MessageViewModel(ChatRole role, string text) : Obser
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SentSummary))]
     private string? _sentText;
+
+    /// <summary>Where the model wrote a note with this answer, or why it could not, a line each; null if it wrote none.</summary>
+    [ObservableProperty]
+    private string? _noted;
 
     public ChatRole Role { get; } = role;
 
@@ -73,6 +78,7 @@ public sealed partial class ChatViewModel : ObservableObject
     private readonly IChatProviderSource _providers;
     private readonly IMeerkatReports? _reports;
     private readonly TimeProvider _time;
+    private readonly NoteTaker? _notes;
     private CancellationTokenSource? _answering;
     private string _briefedFor = string.Empty;
 
@@ -105,8 +111,10 @@ public sealed partial class ChatViewModel : ObservableObject
     private bool _includesReports;
 
     /// <param name="reports">What other widgets share; null where Meerkat offers none, which leaves a plain chat.</param>
-    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null)
+    /// <param name="notes">Writes what the model asks to be noted; null where it is not to write notes at all.</param>
+    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null, NoteTaker? notes = null)
     {
+        _notes = notes;
         _providers = providers;
         _reports = reports;
         _time = time ?? TimeProvider.System;
@@ -495,10 +503,37 @@ public sealed partial class ChatViewModel : ObservableObject
                     .Where(message => message.IsPartOfConversation && message != answer && (message.ModelText ?? message.Text).Length > 0)
                     .Select(message => new ChatTurn(message.Role, message.ModelText ?? message.Text)),
             ];
-            await foreach (var piece in provider.AnswerAsync(conversation, cancellationToken))
+
+            // Asked now and for this answer: the Notes widget may have been stopped since the last one.
+            if (_notes is not { IsOffered: true } notes)
             {
-                answer.IsWaiting = false;
-                answer.Text += piece;
+                await foreach (var piece in provider.AnswerAsync(conversation, cancellationToken))
+                {
+                    answer.IsWaiting = false;
+                    answer.Text += piece;
+                }
+
+                return;
+            }
+
+            var written = new StringBuilder();
+            var instructions = ChatPrompt.Notes(DateOnly.FromDateTime(_time.GetLocalNow().DateTime));
+            await foreach (var piece in provider.AnswerAsync(conversation, instructions, cancellationToken))
+            {
+                // The block of a note is not shown, so the page goes on waiting while nothing else arrived.
+                written.Append(piece);
+                answer.Text = NoteBlocks.Visible(written.ToString());
+                answer.IsWaiting = answer.Text.Length == 0;
+            }
+
+            // Only once the answer is complete: an answer that was stopped or broke off writes nothing.
+            var (text, requests) = NoteBlocks.Parse(written.ToString());
+            answer.Text = text;
+            if (requests.Count > 0)
+            {
+                // The model is told its own answer as it wrote it, so that it knows what it noted.
+                answer.ModelText = written.ToString();
+                answer.Noted = string.Join('\n', requests.Select(notes.Write));
             }
         }
         catch (OperationCanceledException)
@@ -515,7 +550,7 @@ public sealed partial class ChatViewModel : ObservableObject
         finally
         {
             answer.IsWaiting = false;
-            if (answer.Text.Length == 0)
+            if (answer.Text.Length == 0 && answer.Noted is null)
             {
                 // Two questions in a row are not a conversation a model accepts, so both are left out.
                 asked.IsPartOfConversation = false;

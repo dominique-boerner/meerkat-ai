@@ -4,7 +4,7 @@ using Meerkat.Plugins.AI.Chat;
 namespace Meerkat.Plugins.AI.Tests;
 
 /// <summary>
-/// Claude Code is stood in for by the lines it writes; no process is started. Only the last test asks
+/// Claude Code is stood in for by the lines it writes; no process is started. Only the last tests ask
 /// the real one, and only when MEERKAT_AI_LIVE is set, as that needs it installed and signed in.
 /// </summary>
 public class ClaudeCodeChatProviderTests
@@ -67,6 +67,19 @@ public class ClaudeCodeChatProviderTests
     }
 
     [Fact]
+    public async Task What_the_model_is_told_in_addition_follows_the_system_prompt()
+    {
+        var provider = ProviderFor("sonnet");
+
+        await CollectAsync(provider.AnswerAsync(Question, "You can write notes.", CancellationToken.None));
+
+        Assert.Equal($"{ChatPrompt.System}\n\nYou can write notes.", After(_requests[0].Arguments, "--system-prompt"));
+
+        // Still without tools: a note is asked for in the text of the answer.
+        Assert.Equal(string.Empty, After(_requests[0].Arguments, "--tools"));
+    }
+
+    [Fact]
     public async Task Default_model_names_none()
     {
         var provider = ProviderFor(ClaudeCodeChatProvider.DefaultModel);
@@ -122,6 +135,28 @@ public class ClaudeCodeChatProviderTests
         var answer = string.Concat(await CollectAsync(provider.AnswerQuicklyAsync(conversation, CancellationToken.None)));
 
         Assert.Contains("Erdmännchen", answer);
+    }
+
+    [Theory]
+    [InlineData("Write down that the release is planned for Friday.", 1)]
+    [InlineData("How many days does a week have?", 0)]
+    public async Task The_real_Claude_Code_writes_a_note_when_asked_to_and_none_otherwise(string question, int notes)
+    {
+        if (Environment.GetEnvironmentVariable("MEERKAT_AI_LIVE") is not { Length: > 0 } || ClaudeCodeChatProvider.Find() is not { } path)
+        {
+            return;
+        }
+
+        var provider = new ClaudeCodeChatProvider(path, "haiku");
+        var instructions = ChatPrompt.Notes(new DateOnly(2026, 12, 6));
+
+        var answer = string.Concat(await CollectAsync(provider.AnswerAsync([new(ChatRole.User, question)], instructions, CancellationToken.None)));
+
+        var (text, requests) = Meerkat.Plugins.AI.Notes.NoteBlocks.Parse(answer);
+        Assert.True(requests.Count == notes, answer);
+        Assert.DoesNotContain("<note", text);
+        // In whatever language the model answers: it tends to take the one of the system.
+        Assert.All(requests, request => Assert.Matches("Friday|Freitag", request.Text));
     }
 
     private ClaudeCodeChatProvider Provider(params string[] lines) => ProviderFor("default", lines);

@@ -43,6 +43,14 @@
         </StackPanel>
         <TextBlock Classes="status" Text="{Binding BriefingHint}" />
 
+        <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Notes" Margin="0,16,0,0" />
+        <DockPanel Margin="0,6,0,0" HorizontalAlignment="Left">
+            <ToggleButton x:Name="WritesNotes" Theme="{DynamicResource Overlay.Chip}" Content="The model may write notes" IsChecked="{Binding WritesNotes}" VerticalAlignment="Center" />
+            <TextBlock Text="in the folder" Foreground="{DynamicResource Overlay.TextMuted}" VerticalAlignment="Center" Margin="12,0,8,0" IsVisible="{Binding WritesNotes}" />
+            <TextBox x:Name="NotesFolder" Width="160" Text="{Binding NotesFolder}" IsVisible="{Binding WritesNotes}" />
+        </DockPanel>
+        <TextBlock Classes="status" Text="{Binding NotesHint}" />
+
         <Grid Margin="0,18,0,0" ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto">
             <StackPanel Grid.Column="0">
                 <TextBlock Theme="{DynamicResource Overlay.SectionTitle}" Text="Claude" />

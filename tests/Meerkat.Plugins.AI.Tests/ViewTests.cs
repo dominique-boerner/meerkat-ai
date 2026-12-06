@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Meerkat.Abstractions;
+using Meerkat.Plugins.AI.Notes;
 using Meerkat.Plugins.AI.Settings;
 using Meerkat.Plugins.AI.ViewModels;
 using Meerkat.Plugins.AI.Views;
@@ -180,6 +181,28 @@ public class ViewTests
 
         window.Press(Key.Escape);
         Assert.False(window.IsVisible);
+    });
+
+    [Fact]
+    public Task Window_of_the_hotkey_says_where_a_note_went_and_does_not_show_its_block() => Headless.Run(async () =>
+    {
+        var provider = new FakeChatProvider { Pieces = ["Not yet: one pipeline is red.\n\n<note title=\"Release status\">\n", "Not releasable.\n</note>"] };
+        var notes = new FakeNotes { CanWrite = true };
+        var viewModel = new ChatViewModel(new FakeProviderSource(provider), notes: new NoteTaker(notes, () => new AISettings()));
+        var window = new AskWindow(viewModel, () => { });
+        window.Show();
+        Headless.Settle();
+
+        window.Type("Can we release? Write it down.");
+        window.Press(Key.Enter);
+        await viewModel.Answer;
+        Headless.Settle();
+
+        var texts = Texts(window);
+        Assert.Contains("Not yet: one pipeline is red.", texts);
+        Assert.Contains("Noted in AI/Release status.md", texts);
+        Assert.DoesNotContain(texts, text => text.Contains("<note", StringComparison.Ordinal));
+        window.Close();
     });
 
     [Fact]

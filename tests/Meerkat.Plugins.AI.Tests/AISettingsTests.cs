@@ -191,6 +191,30 @@ public class AISettingsTests
     }
 
     [Fact]
+    public async Task Page_stores_whether_notes_are_written_and_where()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider());
+        await page.Initialization;
+        Assert.True(page.WritesNotes);
+        Assert.Equal("AI", page.NotesFolder);
+        Assert.Contains("in the folder \"AI\"", page.NotesHint);
+
+        page.NotesFolder = " Work/Answers ";
+        page.ClaudeModel = "claude-sonnet-5-5";
+
+        // Another choice does not put the folder back to what it was.
+        Assert.Equal("Work/Answers", _store.Load<AISettings>(AIWidget.WidgetId).NotesFolder);
+
+        page.NotesFolder = string.Empty;
+        Assert.Contains("at the top level of your notes", page.NotesHint);
+
+        page.WritesNotes = false;
+        Assert.False(_store.Load<AISettings>(AIWidget.WidgetId).WritesNotes);
+        Assert.Equal("The model is not told about your notes and writes none.", page.NotesHint);
+    }
+
+    [Fact]
     public async Task Page_stores_a_choice_at_once()
     {
         var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
