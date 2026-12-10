@@ -229,7 +229,8 @@ public class ViewTests
         Assert.Equal("meerkat-plugins-ai", widget.Id);
         Assert.Same(widget.View, widget.View);
         Assert.NotNull(widget.HeaderView);
-        Assert.NotNull(widget.SettingsPage);
+        Assert.NotNull(widget.Settings.CreateSection());
+        Assert.Equal(5, widget.Settings.Options.Count);
         Assert.Null(((IOverlayWidget)widget).Status);
         Assert.Equal("Ctrl+Alt+I", Assert.Single(widget.Hotkeys).DefaultGesture);
 
@@ -240,6 +241,13 @@ public class ViewTests
         await widget.StartAsync(CancellationToken.None);
         Assert.Equal(["why"], shell.Offered.Select(offer => offer.Id));
         Assert.Equal(["summarize", "ask"], shell.Notes.Offered.Select(offer => offer.Id));
+
+        // "Why did it fail?" is offered for as long as the settings say so.
+        var why = widget.Settings.Options.OfType<WidgetToggleOption>().Single(option => option.Title.Contains("Why did it fail?", StringComparison.Ordinal));
+        why.Set(false);
+        Assert.Empty(shell.Offered);
+        why.Set(true);
+        Assert.Equal(["why"], shell.Offered.Select(offer => offer.Id));
 
         await widget.StopAsync(CancellationToken.None);
         Assert.Empty(shell.Offered);

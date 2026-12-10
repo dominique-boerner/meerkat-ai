@@ -8,14 +8,105 @@ using Meerkat.Plugins.AI.Views;
 
 namespace Meerkat.Plugins.AI.Settings;
 
-public sealed class AISettingsPage(AISettingsSource source) : IWidgetSettingsPage
+/// <summary>
+/// What can be set about the plugin. Who answers is a sign-in and lists of models that are read while
+/// the page is open, which the plugin draws itself in the section above the options; what the plugin
+/// may do, one function at a time, are options Meerkat draws.
+/// </summary>
+public sealed class AIWidgetSettings : IWidgetSettings
 {
-    public Control CreateView() => new AISettingsView { DataContext = new AISettingsPageViewModel(source) };
+    public const string BriefOnRequest = "request";
+
+    public const string BriefAutomatically = "automatic";
+
+    private readonly AISettingsSource _source;
+
+    public AIWidgetSettings(AISettingsSource source)
+    {
+        _source = source;
+
+        // The section may have changed what an option shows: the briefing follows the provider until it was chosen.
+        source.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public event EventHandler? Changed;
+
+    public string Description => "Which model explains failures, and what it may see.";
+
+    public string OptionsTitle => "What it may do";
+
+    public IReadOnlyList<WidgetOption> Options
+    {
+        get
+        {
+            var defaults = new AISettings();
+            return
+            [
+                new WidgetToggleOption
+                {
+                    Title = "Send what the widgets report with a question",
+                    Hint = "A question about the state of things needs it: \"Why is main red?\". Off, a question goes alone, and only a briefing reads what the widgets report.",
+                    Default = defaults.SendsReports,
+                    Get = () => _source.Current.SendsReports,
+                    Set = value => Store(settings => settings.SendsReports = value),
+                },
+                new WidgetChoiceOption
+                {
+                    Title = "Write a briefing",
+                    Hint = "A briefing says what is wrong, why, and what to do first. Written by itself, what the widgets report is sent to the model without a question.",
+                    Choices = [new(BriefOnRequest, "On request"), new(BriefAutomatically, "When something breaks")],
+                    Default = BriefOnRequest,
+                    Get = () => _source.BriefsAutomatically ? BriefAutomatically : BriefOnRequest,
+                    Set = value => Store(settings => settings.BriefAutomatically = value == BriefAutomatically),
+                },
+                new WidgetToggleOption
+                {
+                    Title = "Offer \"Why did it fail?\"",
+                    Hint = "On what a widget reports as wrong, such as in the menu of a failed pipeline in Git. The report is sent to the model once you choose it.",
+                    Default = defaults.ExplainsFailures,
+                    Get = () => _source.Current.ExplainsFailures,
+                    Set = value => Store(settings => settings.ExplainsFailures = value),
+                },
+                new WidgetToggleOption
+                {
+                    Title = "Write notes",
+                    Hint = "When you ask it to write something down, or for an assessment worth keeping: a line in the scratchpad, or a note of its own. Under the answer you read where it went. Needs the Notes widget.",
+                    Default = defaults.WritesNotes,
+                    Get = () => _source.Current.WritesNotes,
+                    Set = value => Store(settings => settings.WritesNotes = value),
+                },
+                new WidgetTextOption
+                {
+                    Title = "Folder for its notes",
+                    Hint = "Where a note of its own is created, with \"/\" between folders. Empty for the top level of your notes.",
+                    Default = defaults.NotesFolder,
+                    Placeholder = "Top level",
+                    IsAvailable = () => _source.Current.WritesNotes,
+                    Get = () => _source.Current.NotesFolder,
+                    Set = text =>
+                    {
+                        Store(settings => settings.NotesFolder = text.Trim().Trim('/').Trim());
+                        return null;
+                    },
+                },
+            ];
+        }
+    }
+
+    /// <summary>Who answers: the provider, its sign-in and its model.</summary>
+    public Control CreateSection() => new AISettingsView { DataContext = new AISettingsPageViewModel(_source) };
+
+    private void Store(Action<AISettings> change)
+    {
+        var settings = _source.Current.Copy();
+        change(settings);
+        _source.Update(settings);
+    }
 }
 
 /// <summary>
-/// The page has no save button: a choice is stored when it is made, the address when it is a web
-/// address, and the key once Claude accepted it.
+/// The section of the settings that says who answers. It has no save button: a choice is stored when
+/// it is made, the address when it is a web address, and the key once Claude accepted it.
 /// </summary>
 public sealed partial class AISettingsPageViewModel : ObservableObject
 {
@@ -25,20 +116,11 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     private readonly Func<string, CancellationToken, Task<string>> _readClaudeCodeVersion;
     private bool _isLoading = true;
 
-    // False as long as the user left it to the provider whether a briefing is written by itself.
-    private bool _briefingChosen;
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClaude))]
     [NotifyPropertyChangedFor(nameof(IsOllama))]
     [NotifyPropertyChangedFor(nameof(IsClaudeCode))]
     private AIProviderKind _provider;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBriefOnRequest))]
-    [NotifyPropertyChangedFor(nameof(IsBriefAutomatic))]
-    [NotifyPropertyChangedFor(nameof(BriefingHint))]
-    private bool _briefAutomatically;
 
     /// <summary>A newly entered key; empty keeps the stored one.</summary>
     [ObservableProperty]
@@ -79,14 +161,6 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
     [ObservableProperty]
     private string? _ollamaModel;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NotesHint))]
-    private bool _writesNotes;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NotesHint))]
-    private string _notesFolder;
-
     /// <param name="createOllama">Replaces Ollama in tests.</param>
     /// <param name="createClaude">Replaces Claude in tests. Is handed a newly typed key, or null for the one in use.</param>
     /// <param name="readClaudeCodeVersion">Replaces the start of Claude Code in tests. Is handed where it is installed.</param>
@@ -103,11 +177,7 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
 
         var current = source.Current;
         _provider = current.Provider;
-        _briefingChosen = current.BriefAutomatically is not null;
-        _briefAutomatically = source.BriefsAutomatically;
         _ollamaEndpoint = current.OllamaEndpoint;
-        _writesNotes = current.WritesNotes;
-        _notesFolder = current.NotesFolder;
         _hasStoredApiKey = source.HasStoredApiKey;
         Offer(ClaudeModels, ClaudeChatProvider.KnownModels, current.ClaudeModel);
         _claudeModel = current.ClaudeModel;
@@ -170,38 +240,6 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         }
     }
 
-    public bool IsBriefOnRequest
-    {
-        get => !BriefAutomatically;
-        set
-        {
-            if (value)
-            {
-                ChooseBriefing(automatically: false);
-            }
-        }
-    }
-
-    public bool IsBriefAutomatic
-    {
-        get => BriefAutomatically;
-        set
-        {
-            if (value)
-            {
-                ChooseBriefing(automatically: true);
-            }
-        }
-    }
-
-    public string BriefingHint => BriefAutomatically
-        ? "A briefing is written as soon as a widget reports that something is wrong. What the widgets share is sent to the model without asking."
-        : "A briefing is written when you ask for one. What the widgets share goes along with every question you ask, and with nothing else.";
-
-    public string NotesHint => WritesNotes
-        ? $"When you ask it to write something down, or ask for an assessment worth keeping, the model writes a note: a line into the scratchpad, or a note of its own {(NotesFolder.Trim().Length == 0 ? "at the top level of your notes" : $"in the folder \"{NotesFolder.Trim()}\"")}. Under the answer you read where it went. Needs the Notes widget."
-        : "The model is not told about your notes and writes none.";
-
     /// <summary>The key itself is never read back into the page; dots stand in for it.</summary>
     public bool ShowStoredKeyPlaceholder => HasStoredApiKey && ApiKey.Length == 0;
 
@@ -256,35 +294,9 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
         return LoadOllamaModelsAsync(endpoint);
     }
 
-    partial void OnProviderChanged(AIProviderKind value)
-    {
-        // Left to the provider, the briefing follows it: by itself where nothing leaves the computer.
-        if (!_briefingChosen)
-        {
-            BriefAutomatically = value == AIProviderKind.Ollama;
-        }
-
-        Store();
-    }
-
-    partial void OnBriefAutomaticallyChanged(bool value) => Store();
-
-    private void ChooseBriefing(bool automatically)
-    {
-        _briefingChosen = true;
-        if (BriefAutomatically == automatically)
-        {
-            Store();
-        }
-        else
-        {
-            BriefAutomatically = automatically;
-        }
-    }
-
-    partial void OnWritesNotesChanged(bool value) => Store();
-
-    partial void OnNotesFolderChanged(string value) => Store();
+    // Left to the provider, the briefing follows it: by itself where nothing leaves the computer.
+    // That is what the settings say as long as the user chose neither, so nothing is stored for it here.
+    partial void OnProviderChanged(AIProviderKind value) => Store();
 
     partial void OnClaudeModelChanged(string? value) => Store();
 
@@ -326,20 +338,17 @@ public sealed partial class AISettingsPageViewModel : ObservableObject
             return;
         }
 
+        // What the options of the page set is none of the section's business and stays as it is stored.
         var stored = _source.Current;
-        _source.Update(new AISettings
-        {
-            Provider = Provider,
-            ClaudeModel = ClaudeModel ?? stored.ClaudeModel,
+        var settings = stored.Copy();
+        settings.Provider = Provider;
+        settings.ClaudeModel = ClaudeModel ?? stored.ClaudeModel;
 
-            // An address that is none is not stored; the one stored last stays in place until it is right.
-            OllamaEndpoint = AISettings.ParseEndpoint(OllamaEndpoint) is null ? stored.OllamaEndpoint : OllamaEndpoint.Trim(),
-            OllamaModel = OllamaModel ?? string.Empty,
-            ClaudeCodeModel = ClaudeCodeModel ?? stored.ClaudeCodeModel,
-            BriefAutomatically = _briefingChosen ? BriefAutomatically : null,
-            WritesNotes = WritesNotes,
-            NotesFolder = NotesFolder.Trim(),
-        });
+        // An address that is none is not stored; the one stored last stays in place until it is right.
+        settings.OllamaEndpoint = AISettings.ParseEndpoint(OllamaEndpoint) is null ? stored.OllamaEndpoint : OllamaEndpoint.Trim();
+        settings.OllamaModel = OllamaModel ?? string.Empty;
+        settings.ClaudeCodeModel = ClaudeCodeModel ?? stored.ClaudeCodeModel;
+        _source.Update(settings);
     }
 
     private async Task LoadClaudeModelsAsync(string? newApiKey)

@@ -1,3 +1,4 @@
+using Meerkat.Abstractions;
 using Meerkat.Plugins.AI.Chat;
 using Meerkat.Plugins.AI.Settings;
 
@@ -191,27 +192,91 @@ public class AISettingsTests
     }
 
     [Fact]
-    public async Task Page_stores_whether_notes_are_written_and_where()
+    public void Options_switch_one_function_at_a_time_and_leave_the_rest_as_it_is()
     {
         var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
-        var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider());
-        await page.Initialization;
-        Assert.True(page.WritesNotes);
-        Assert.Equal("AI", page.NotesFolder);
-        Assert.Contains("in the folder \"AI\"", page.NotesHint);
+        source.Update(new AISettings { ClaudeModel = "claude-sonnet-5-5" });
+        var settings = new AIWidgetSettings(source);
+        var changes = 0;
+        settings.Changed += (_, _) => changes++;
+        var options = settings.Options;
 
-        page.NotesFolder = " Work/Answers ";
-        page.ClaudeModel = "claude-sonnet-5-5";
+        Assert.Equal(
+            ["Send what the widgets report with a question", "Write a briefing", "Offer \"Why did it fail?\"", "Write notes", "Folder for its notes"],
+            options.Select(option => option.Title));
 
-        // Another choice does not put the folder back to what it was.
+        var reports = Assert.IsType<WidgetToggleOption>(options[0]);
+        Assert.True(reports.Get());
+        reports.Set(false);
+        Assert.False(source.SendsReports);
+
+        var why = Assert.IsType<WidgetToggleOption>(options[2]);
+        Assert.True(why.Get());
+        why.Set(false);
+
+        var stored = _store.Load<AISettings>(AIWidget.WidgetId);
+        Assert.False(stored.SendsReports);
+        Assert.False(stored.ExplainsFailures);
+        Assert.True(stored.WritesNotes);
+        Assert.Equal("claude-sonnet-5-5", stored.ClaudeModel);
+
+        // Whoever shows the page hears of it, to read the options again.
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public void Options_say_where_notes_go_while_notes_are_written()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        var options = new AIWidgetSettings(source).Options;
+        var writes = Assert.IsType<WidgetToggleOption>(options[3]);
+        var folder = Assert.IsType<WidgetTextOption>(options[4]);
+        Assert.True(writes.Get());
+        Assert.Equal("AI", folder.Get());
+        Assert.True(folder.IsAvailable!());
+
+        Assert.Null(folder.Set(" /Work/Answers/ "));
         Assert.Equal("Work/Answers", _store.Load<AISettings>(AIWidget.WidgetId).NotesFolder);
 
-        page.NotesFolder = string.Empty;
-        Assert.Contains("at the top level of your notes", page.NotesHint);
-
-        page.WritesNotes = false;
+        writes.Set(false);
         Assert.False(_store.Load<AISettings>(AIWidget.WidgetId).WritesNotes);
-        Assert.Equal("The model is not told about your notes and writes none.", page.NotesHint);
+        Assert.False(folder.IsAvailable!());
+        Assert.Equal("Work/Answers", folder.Get());
+    }
+
+    [Fact]
+    public void Briefing_follows_the_provider_until_it_was_chosen()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        var briefing = Assert.IsType<WidgetChoiceOption>(new AIWidgetSettings(source).Options[1]);
+        Assert.Equal(AIWidgetSettings.BriefOnRequest, briefing.Get());
+
+        // With Ollama nothing leaves the computer, so there a briefing is written by itself.
+        source.Update(new AISettings { Provider = AIProviderKind.Ollama });
+        Assert.Equal(AIWidgetSettings.BriefAutomatically, briefing.Get());
+        Assert.Null(_store.Load<AISettings>(AIWidget.WidgetId).BriefAutomatically);
+
+        briefing.Set(AIWidgetSettings.BriefOnRequest);
+        Assert.False(_store.Load<AISettings>(AIWidget.WidgetId).BriefAutomatically);
+        Assert.Equal(AIProviderKind.Ollama, source.Current.Provider);
+    }
+
+    [Fact]
+    public async Task Section_leaves_what_the_options_set_as_it_is()
+    {
+        var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
+        source.Update(new AISettings { WritesNotes = false, NotesFolder = "Work", SendsReports = false, BriefAutomatically = true });
+        var page = new AISettingsPageViewModel(source, _ => new FakeChatProvider());
+        await page.Initialization;
+
+        page.ClaudeModel = "claude-sonnet-5-5";
+
+        var stored = _store.Load<AISettings>(AIWidget.WidgetId);
+        Assert.Equal("claude-sonnet-5-5", stored.ClaudeModel);
+        Assert.False(stored.WritesNotes);
+        Assert.Equal("Work", stored.NotesFolder);
+        Assert.False(stored.SendsReports);
+        Assert.True(stored.BriefAutomatically);
     }
 
     [Fact]

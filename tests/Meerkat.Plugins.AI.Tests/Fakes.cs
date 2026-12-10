@@ -61,6 +61,8 @@ internal sealed class FakeProviderSource(FakeChatProvider provider) : IChatProvi
 
     public bool BriefsAutomatically { get; set; }
 
+    public bool SendsReports { get; set; } = true;
+
     public string? SetupHint { get; private set; }
 
     public IChatProvider? Create() => SetupHint is null ? provider : null;

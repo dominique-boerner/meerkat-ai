@@ -35,6 +35,8 @@ public sealed class AIWidget : IOverlayWidget
     private readonly IMeerkatNotes _notes;
     private readonly NoteQuestions _noteQuestions;
     private readonly List<IDisposable> _offers = [];
+    private IDisposable? _failureOffer;
+    private bool _isRunning;
 
     public AIWidget(IWidgetSettingsStore settingsStore, IWidgetSecretStore secretStore, IOverlayCommands commands, IMeerkatApp app)
     {
@@ -45,7 +47,10 @@ public sealed class AIWidget : IOverlayWidget
         _findingWriter = new FindingWriter(_settings);
         _notes = app.Notes;
         _noteQuestions = new NoteQuestions(_viewModel, _settings, ShowPage);
-        SettingsPage = new AISettingsPage(_settings);
+        Settings = new AIWidgetSettings(_settings);
+
+        // The settings say whether "Why did it fail?" is offered, so the offer follows them while the widget runs.
+        _settings.Changed += (_, _) => OfferFailureAction();
     }
 
     public string Id => WidgetId;
@@ -61,7 +66,7 @@ public sealed class AIWidget : IOverlayWidget
 
     public Control HeaderView => _headerView ??= new AIHeaderView { DataContext = _viewModel };
 
-    public IWidgetSettingsPage SettingsPage { get; }
+    public IWidgetSettings Settings { get; }
 
     public IReadOnlyList<WidgetHotkey> Hotkeys =>
     [
@@ -125,8 +130,10 @@ public sealed class AIWidget : IOverlayWidget
         // What the other widgets offer is looked at now; from here on the shell tells when it changes.
         _viewModel.RefreshReports();
 
-        // From now on the widgets that share show a button that asks the model about what went wrong.
-        _offers.Add(_reports.Actions.Add(_findingWriter.CreateAction()));
+        // From now on the widgets that report show a button that asks the model about what went wrong,
+        // unless the settings say that it is not offered.
+        _isRunning = true;
+        OfferFailureAction();
 
         // And the menu of a note offers to summarize it and to ask about it.
         _offers.Add(_notes.NoteMenu.Add(_noteQuestions.CreateSummarize()));
@@ -136,6 +143,8 @@ public sealed class AIWidget : IOverlayWidget
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        _isRunning = false;
+        OfferFailureAction();
         foreach (var offer in _offers)
         {
             offer.Dispose();
@@ -145,6 +154,20 @@ public sealed class AIWidget : IOverlayWidget
         _askWindow?.Close();
         _viewModel.StopCommand.Execute(null);
         return Task.CompletedTask;
+    }
+
+    private void OfferFailureAction()
+    {
+        var offered = _isRunning && _settings.Current.ExplainsFailures;
+        if (offered && _failureOffer is null)
+        {
+            _failureOffer = _reports.Actions.Add(_findingWriter.CreateAction());
+        }
+        else if (!offered && _failureOffer is not null)
+        {
+            _failureOffer.Dispose();
+            _failureOffer = null;
+        }
     }
 
     private void ShowAskWindow()
