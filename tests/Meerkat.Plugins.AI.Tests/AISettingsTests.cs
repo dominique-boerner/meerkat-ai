@@ -203,7 +203,7 @@ public class AISettingsTests
 
         Assert.Equal(
             ["Send what the widgets report with a question", "Write a briefing", "Offer \"Why did it fail?\"", "Write notes", "Folder for its notes"],
-            options.Select(option => option.Title));
+            options.Where(option => !option.IsAdvanced).Select(option => option.Title));
 
         var reports = Assert.IsType<WidgetToggleOption>(options[0]);
         Assert.True(reports.Get());

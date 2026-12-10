@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Meerkat.Abstractions;
 using Meerkat.Plugins.AI.Chat;
+using Meerkat.Plugins.AI.Findings;
 using Meerkat.Plugins.AI.Views;
 
 namespace Meerkat.Plugins.AI.Settings;
@@ -89,8 +90,45 @@ public sealed class AIWidgetSettings : IWidgetSettings
                         return null;
                     },
                 },
+                .. FailedPipelineSections.Select(SectionOption),
             ];
         }
+    }
+
+    /// <summary>
+    /// The parts of what the Git widget reports about a failed pipeline, which can be kept back one by
+    /// one; how it went and for which commit is always sent. The ids are those of the Git widget.
+    /// </summary>
+    public static IReadOnlyList<(string Id, string Title, string Hint)> FailedPipelineSections { get; } =
+    [
+        ("stages", "Failed pipeline: send its stages", "Which stages there are and how each of them went."),
+        ("jobs", "Failed pipeline: send the jobs that failed", "Their names, the reason GitLab or GitHub gives, and why a log could not be read."),
+        ("log", "Failed pipeline: send the end of the logs", "The last lines of the log of each job that failed. A log can hold what a job printed by mistake, such as a token."),
+        ("log-errors", "Failed pipeline: send the errors further up in the logs", "The lines before the end of a log that speak of an error. Without them a cause that is followed by cleanup is not seen."),
+    ];
+
+    /// <summary>The kind of report the Git widget writes for a pipeline or a workflow run that failed.</summary>
+    public const string FailedPipelineKind = "pipeline-failed";
+
+    private WidgetToggleOption SectionOption((string Id, string Title, string Hint) section)
+    {
+        var key = ReportReader.Key(FailedPipelineKind, section.Id);
+        return new WidgetToggleOption
+        {
+            Title = section.Title,
+            Hint = section.Hint,
+            IsAdvanced = true,
+            Default = true,
+            Get = () => !_source.Current.LeftOutSections.Contains(key, StringComparer.OrdinalIgnoreCase),
+            Set = value => Store(settings =>
+            {
+                settings.LeftOutSections.RemoveAll(entry => string.Equals(entry, key, StringComparison.OrdinalIgnoreCase));
+                if (!value)
+                {
+                    settings.LeftOutSections.Add(key);
+                }
+            }),
+        };
     }
 
     /// <summary>Who answers: the provider, its sign-in and its model.</summary>

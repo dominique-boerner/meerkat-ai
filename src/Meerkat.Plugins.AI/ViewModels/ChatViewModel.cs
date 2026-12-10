@@ -79,6 +79,7 @@ public sealed partial class ChatViewModel : ObservableObject
     private readonly IMeerkatReports? _reports;
     private readonly TimeProvider _time;
     private readonly NoteTaker? _notes;
+    private readonly Func<WidgetReport, CancellationToken, Task<string>> _readReport;
     private CancellationTokenSource? _answering;
     private string _briefedFor = string.Empty;
 
@@ -110,8 +111,10 @@ public sealed partial class ChatViewModel : ObservableObject
 
     /// <param name="reports">What other widgets share; null where Meerkat offers none, which leaves a plain chat.</param>
     /// <param name="notes">Writes what the model asks to be noted; null where it is not to write notes at all.</param>
-    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null, NoteTaker? notes = null)
+    /// <param name="readReport">Reads a report for the model; left out, the report is read as a whole.</param>
+    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null, NoteTaker? notes = null, Func<WidgetReport, CancellationToken, Task<string>>? readReport = null)
     {
+        _readReport = readReport ?? ((report, cancellationToken) => report.Read(cancellationToken));
         _notes = notes;
         _providers = providers;
         _reports = reports;
@@ -376,7 +379,7 @@ public sealed partial class ChatViewModel : ObservableObject
         return reports.Count == 0 ? null : string.Join('\n', reports);
     }
 
-    private static async Task<string> ReadAsync(IReadOnlyList<WidgetReportSource> sources, CancellationToken cancellationToken)
+    private async Task<string> ReadAsync(IReadOnlyList<WidgetReportSource> sources, CancellationToken cancellationToken)
     {
         // What is wrong first, and of that what is worst: if not everything fits, the rest matters least.
         var chosen = sources
@@ -404,7 +407,7 @@ public sealed partial class ChatViewModel : ObservableObject
             string body;
             try
             {
-                body = await report.Read(cancellationToken);
+                body = await _readReport(report, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

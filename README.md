@@ -40,6 +40,10 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
   breaks", which is off for Claude unless you switch it on.
 - Whatever went along with a question or a briefing can be read below it, word for word, behind
   *What was sent*.
+- A widget can name the parts its report is made of. Of a failed pipeline the Git widget names four:
+  its stages, the jobs that failed, the end of their logs, and the errors further up in the logs.
+  Each has a switch under *Advanced* on the page of the settings. A part that is switched off is
+  neither fetched nor sent, and the model is told that it was kept back, so that it can say so.
 - A note is read when you choose an entry on that very note, and sent with the question that
   follows. A note of more than 40,000 characters is cut off there, and the model is told so.
 
@@ -138,7 +142,7 @@ widget is in the panel and the settings.
 |---|---|
 | `AIWidget.cs` | The widget: page, header, settings, hotkey and actions, and what it adds to Meerkat while it runs. |
 | `Chat/` | `IChatProvider` and its three implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `ClaudeCodeChatProvider` runs the command line of Claude Code and reads its stream, `OllamaChatProvider` uses the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
-| `Findings/` | *Why did it fail?* on a report of a widget. |
+| `Findings/` | *Why did it fail?* on a report of a widget, and `ReportReader`, which leaves out the parts of a report the settings keep back. |
 | `Notes/` | The entries in the menu of a note, and `NoteTaker`, which finds the notes a model asks for in its answer and has them written. |
 | `Settings/` | What is stored, the key in the keyring, the options Meerkat draws and the section the plugin draws above them. |
 | `ViewModels/ChatViewModel.cs` | The briefing and the conversation, shared by the page and the window of the hotkey. |
