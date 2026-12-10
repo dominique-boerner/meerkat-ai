@@ -25,7 +25,7 @@ in the version Meerkat brings.
 - `Status` is its entry in the status bar, `Alerts` what needs attention, `View` its page in the
   panel. Raise `StatusChanged` whenever `Status`, `AdditionalStatuses`, `Alerts` or `StatusCard`
   changed.
-- Optional: `HeaderView`, `SettingsPage`, `StatusCard`, `Hotkeys`, and `Actions` for the action
+- Optional: `HeaderView`, `Settings`, `StatusCard`, `Hotkeys`, and `Actions` for the action
   search. All have defaults, so only implement what the widget uses.
 - The constructor may ask for `IOverlayState`, `IWidgetSettingsStore`, `IWidgetSecretStore` and
   `IOverlayCommands`. With the package `DominiqueBoerner.Meerkat.Ssh` also for `ISshClient` and
@@ -52,8 +52,11 @@ in the version Meerkat brings.
 - What the plugin adds to Meerkat through `IMeerkatApp` (actions on reports, entries in the menu of
   a note) is added in `StartAsync` and taken back in `StopAsync`.
 - What the widgets report goes along with a question the user asks; nothing is read or sent without
-  a question, and no note before the user chose an entry on it. What was
-  sent can be read on the page. Keep it that way for whatever is added.
+  a question. A note is read once the user chose an entry on it, or, with *Read notes* switched on
+  in the settings, once the model asked for it to answer a question; that switch is off until the
+  user sets it. What was sent can be read on the page. Keep it that way for whatever is added.
+- Each function of the plugin has a switch in `AIWidgetSettings`, which Meerkat draws. Add one
+  for a new function, and leave what sends more than before switched off.
 - Nothing is written into the notes unseen: what the model noted, and where, is said under the
   answer. The model gets no tools; it asks for a note in its answer, and the Notes widget writes it.
 - Leave what Meerkat brings out of the folder of the plugin: the contracts and Avalonia.

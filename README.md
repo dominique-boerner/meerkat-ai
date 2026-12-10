@@ -15,6 +15,9 @@ widgets report, and your notes, each only when you ask for it.
   itself: "Why is main red?", "Can we release?"
 - **Why did it fail?** on what a widget reports, such as in the menu of a failed pipeline in the Git
   widget: the probable cause, the lines of the log that show it, and what to do next.
+- **Answers from your notes.** Switched on in the settings, a question such as "What did we decide
+  about the release?" is answered from what you wrote down: the model names the notes it needs, and
+  under the answer you read which were read.
 - **Notes it writes for you.** Ask it to write something down, or for an assessment worth keeping,
   and it writes the note itself: a line into your scratchpad, or a note of its own. Under the answer
   you read where it went. Where it is not sure, it asks first.
@@ -46,6 +49,12 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
   neither fetched nor sent, and the model is told that it was kept back, so that it can say so.
 - A note is read when you choose an entry on that very note, and sent with the question that
   follows. A note of more than 40,000 characters is cut off there, and the model is told so.
+- With *Read notes* switched on, which it is not until you do so, the names of your notes go along
+  with a question: title, folder and the day of the last change, of the 150 newest, without the
+  archive. The model can then ask for notes by name or have their text searched, and is sent at most
+  five, each up to 20,000 characters. Which notes were read stands under the answer, and their text
+  behind *What was sent*. It gets no tool and no access to your files for it: it asks in its answer,
+  and the plugin reads what the Notes widget lists. A briefing reads no notes.
 
 ## What it writes, and where
 
@@ -143,7 +152,7 @@ widget is in the panel and the settings.
 | `AIWidget.cs` | The widget: page, header, settings, hotkey and actions, and what it adds to Meerkat while it runs. |
 | `Chat/` | `IChatProvider` and its three implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `ClaudeCodeChatProvider` runs the command line of Claude Code and reads its stream, `OllamaChatProvider` uses the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
 | `Findings/` | *Why did it fail?* on a report of a widget, and `ReportReader`, which leaves out the parts of a report the settings keep back. |
-| `Notes/` | The entries in the menu of a note, and `NoteTaker`, which finds the notes a model asks for in its answer and has them written. |
+| `Notes/` | The entries in the menu of a note, `NoteTaker`, which finds the notes a model asks for in its answer and has them written, and `NoteLibrary`, which lists the notes and reads the ones a model asks to read. |
 | `Settings/` | What is stored, the key in the keyring, the options Meerkat draws and the section the plugin draws above them. |
 | `ViewModels/ChatViewModel.cs` | The briefing and the conversation, shared by the page and the window of the hotkey. |
 | `Views/` | The page, its header, the settings and the window of the hotkey, in Avalonia. |

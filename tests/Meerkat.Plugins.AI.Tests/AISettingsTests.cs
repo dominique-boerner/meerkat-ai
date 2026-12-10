@@ -202,7 +202,7 @@ public class AISettingsTests
         var options = settings.Options;
 
         Assert.Equal(
-            ["Send what the widgets report with a question", "Write a briefing", "Offer \"Why did it fail?\"", "Write notes", "Folder for its notes"],
+            ["Send what the widgets report with a question", "Write a briefing", "Offer \"Why did it fail?\"", "Read notes", "Write notes", "Folder for its notes"],
             options.Where(option => !option.IsAdvanced).Select(option => option.Title));
 
         var reports = Assert.IsType<WidgetToggleOption>(options[0]);
@@ -218,6 +218,11 @@ public class AISettingsTests
         Assert.False(stored.SendsReports);
         Assert.False(stored.ExplainsFailures);
         Assert.True(stored.WritesNotes);
+
+        // Nothing of the notes is read until the user says so.
+        var reads = Assert.IsType<WidgetToggleOption>(options[3]);
+        Assert.False(reads.Get());
+        Assert.False(stored.ReadsNotes);
         Assert.Equal("claude-sonnet-5-5", stored.ClaudeModel);
 
         // Whoever shows the page hears of it, to read the options again.
@@ -229,8 +234,8 @@ public class AISettingsTests
     {
         var source = new AISettingsSource(_store, _secrets, () => _claudeCode);
         var options = new AIWidgetSettings(source).Options;
-        var writes = Assert.IsType<WidgetToggleOption>(options[3]);
-        var folder = Assert.IsType<WidgetTextOption>(options[4]);
+        var writes = Assert.IsType<WidgetToggleOption>(options[4]);
+        var folder = Assert.IsType<WidgetTextOption>(options[5]);
         Assert.True(writes.Get());
         Assert.Equal("AI", folder.Get());
         Assert.True(folder.IsAvailable!());

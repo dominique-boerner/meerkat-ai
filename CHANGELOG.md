@@ -10,9 +10,14 @@ It needs Meerkat 2.10 or later.
 
 ### Added
 
+- The model reads your notes to answer a question: "What did we decide about the release?". The
+  names of your notes go along with a question; the model names the notes it needs or searches
+  their text, and is sent at most five of them. Under the answer you read which, and behind *What
+  was sent* what of them. *Read notes* in the settings switches it on; it is off until you do.
 - What the plugin may do is switched one function at a time, on its page of the settings: *Send what
-  the widgets report with a question*, *Write a briefing*, *Offer "Why did it fail?"* and *Write
-  notes*. Everything is on as before, so nothing changes until you switch something off.
+  the widgets report with a question*, *Write a briefing*, *Offer "Why did it fail?"*, *Read notes*
+  and *Write notes*. What the plugin did before is on as before, so nothing changes until you
+  switch something.
 - What is sent of a failed pipeline is chosen part by part, under *Advanced* on the page of the
   settings: its stages, the jobs that failed, the end of their logs, and the errors further up in
   the logs. A part that is switched off is not fetched, and the model is told that it was kept back.

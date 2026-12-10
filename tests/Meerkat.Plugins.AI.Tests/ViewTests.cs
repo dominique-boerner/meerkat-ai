@@ -230,7 +230,7 @@ public class ViewTests
         Assert.Same(widget.View, widget.View);
         Assert.NotNull(widget.HeaderView);
         Assert.NotNull(widget.Settings.CreateSection());
-        Assert.Equal(9, widget.Settings.Options.Count);
+        Assert.Equal(10, widget.Settings.Options.Count);
         Assert.Null(((IOverlayWidget)widget).Status);
         Assert.Equal("Ctrl+Alt+I", Assert.Single(widget.Hotkeys).DefaultGesture);
 
