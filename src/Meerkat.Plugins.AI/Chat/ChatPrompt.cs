@@ -16,7 +16,7 @@ public static class ChatPrompt
         "First one or two sentences that say what is wrong and why, as far as the reports show it. If several reports have one cause, say so.\n" +
         "Then an empty line, the line \"What happened\", and one line per event in the order it happened, each starting with the time if it is known and the widget that reported it. Quote the one line of a log that shows the cause.\n" +
         "Then an empty line, the line \"What to do\", and numbered steps, the most urgent first, at most four.\n" +
-        "Only state what the reports say. Where they do not show the cause, say what is missing and how the developer could find it. " +
+        "Only state what the reports say. Where they do not show the cause, say what they do show, what is missing and why the report says it is missing, and how the developer gets at it. " +
         "A widget named as not shared is unknown, not fine. Do not repeat the reports in full, and do not offer further help at the end.\n\n" +
         "A question may also come with the reports of the widgets or with a note of the developer in front of it. " +
         "Answer the question from them, and say so where they do not hold the answer.\n\n" +

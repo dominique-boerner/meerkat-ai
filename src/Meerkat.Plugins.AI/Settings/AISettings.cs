@@ -54,7 +54,18 @@ public sealed class AISettings
     public bool ExplainsFailures { get; set; } = true;
 
     /// <summary>The settings as they are, to change one of them and store the rest as it was.</summary>
-    public AISettings Copy() => (AISettings)MemberwiseClone();
+    public AISettings Copy()
+    {
+        var copy = (AISettings)MemberwiseClone();
+        copy.LeftOutSections = [.. LeftOutSections];
+        return copy;
+    }
+
+    /// <summary>
+    /// The sections of reports that are not sent to the model, each as <see cref="Findings.ReportReader.Key"/>
+    /// names it, such as "pipeline-failed/log". What is not named here is sent.
+    /// </summary>
+    public List<string> LeftOutSections { get; set; } = [];
 
     /// <summary>The address as a web address, or null if what is stored is none, as after an edit of the file by hand.</summary>
     public static Uri? ParseEndpoint(string text) =>

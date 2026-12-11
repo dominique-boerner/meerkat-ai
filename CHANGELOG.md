@@ -13,8 +13,15 @@ It needs Meerkat 2.10 or later.
 - What the plugin may do is switched one function at a time, on its page of the settings: *Send what
   the widgets report with a question*, *Write a briefing*, *Offer "Why did it fail?"* and *Write
   notes*. Everything is on as before, so nothing changes until you switch something off.
+- What is sent of a failed pipeline is chosen part by part, under *Advanced* on the page of the
+  settings: its stages, the jobs that failed, the end of their logs, and the errors further up in
+  the logs. A part that is switched off is not fetched, and the model is told that it was kept back.
 
 ### Changed
+
+- *Why did it fail?* and the briefing no longer stop at "I have no logs". Where a report does not
+  show the cause, the model says what the report does show, what is missing and why, and how to get
+  at it: the permission that is missing, the setting that keeps it back, or where to look.
 
 - The page of the settings is drawn by Meerkat, like the pages of its own widgets. Who answers, with
   the key and the models, is the section above the switches.
@@ -39,6 +46,10 @@ It needs Meerkat 2.3 or later.
 
 ### Changed
 
+- *Why did it fail?* and the briefing no longer stop at "I have no logs". Where a report does not
+  show the cause, the model says what the report does show, what is missing and why, and how to get
+  at it: the permission that is missing, the setting that keeps it back, or where to look.
+
 - What the widgets report goes along with a question by itself: with the first of a conversation, and
   with a later one once the reports changed. Until now it took *With reports* above the input, which
   the window of the hotkey did not have, so a question such as "Can we release?" was answered without
@@ -59,6 +70,10 @@ The first version with a release to download. It runs in Meerkat 2.0 and later, 
   *Plugins* of its settings.
 
 ### Changed
+
+- *Why did it fail?* and the briefing no longer stop at "I have no logs". Where a report does not
+  show the cause, the model says what the report does show, what is missing and why, and how to get
+  at it: the permission that is missing, the setting that keeps it back, or where to look.
 
 - The action on what a widget reports is called *Why did it fail?* instead of *Why?*, as it is now
   read in a menu and not on a button.
