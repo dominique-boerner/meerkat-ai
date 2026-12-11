@@ -6,6 +6,8 @@ What changed in the plugin, version by version. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-11
+
 It needs Meerkat 2.10 or later.
 
 ### Added
