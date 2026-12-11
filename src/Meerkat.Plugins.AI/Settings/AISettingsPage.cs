@@ -70,6 +70,14 @@ public sealed class AIWidgetSettings : IWidgetSettings
                 },
                 new WidgetToggleOption
                 {
+                    Title = "Read notes",
+                    Hint = "To answer from what you wrote down: \"What did we decide about the release?\". The names of your notes go along with a question, and the notes the model then asks for, at most five. Under the answer you read which. Needs the Notes widget.",
+                    Default = defaults.ReadsNotes,
+                    Get = () => _source.Current.ReadsNotes,
+                    Set = value => Store(settings => settings.ReadsNotes = value),
+                },
+                new WidgetToggleOption
+                {
                     Title = "Write notes",
                     Hint = "When you ask it to write something down, or for an assessment worth keeping: a line in the scratchpad, or a note of its own. Under the answer you read where it went. Needs the Notes widget.",
                     Default = defaults.WritesNotes,

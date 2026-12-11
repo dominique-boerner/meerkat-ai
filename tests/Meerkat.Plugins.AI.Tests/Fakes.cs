@@ -53,7 +53,7 @@ internal sealed class FakeChatProvider : IChatProvider
         Failure is null ? Task.FromResult(Models) : Task.FromException<IReadOnlyList<string>>(Failure);
 }
 
-internal sealed class FakeProviderSource(FakeChatProvider provider) : IChatProviderSource
+internal sealed class FakeProviderSource(IChatProvider provider) : IChatProviderSource
 {
     public event EventHandler? Changed;
 
@@ -204,6 +204,26 @@ internal sealed class FakeNotes : IMeerkatNotes, IContributions<NoteContext>
 
     /// <summary>False as while the Notes widget is not running.</summary>
     public bool CanWrite { get; set; }
+
+    /// <summary>False as while the Notes widget is not running, or in a Meerkat that does not let plugins read.</summary>
+    public bool CanRead { get; set; }
+
+    /// <summary>The notes there are, as the Notes widget would list them.</summary>
+    public List<NoteSummary> Listed { get; } = [];
+
+    /// <summary>What was searched for, in the order it was.</summary>
+    public List<string> Searched { get; } = [];
+
+    /// <summary>What a search finds, whatever is searched for.</summary>
+    public List<NoteMatch> Matches { get; } = [];
+
+    public IReadOnlyList<NoteSummary> ListNotes() => [.. Listed];
+
+    public IReadOnlyList<NoteMatch> SearchNotes(string text)
+    {
+        Searched.Add(text);
+        return [.. Matches];
+    }
 
     /// <summary>While set, nothing is written and this is the reason given.</summary>
     public string? Failure { get; set; }

@@ -41,6 +41,12 @@ public sealed class AISettings
     /// </summary>
     public bool WritesNotes { get; set; } = true;
 
+    /// <summary>
+    /// Whether the model reads the notes to answer a question. Off until the user switches it on: the
+    /// titles of the notes go along with a question then, and the notes the model asks for.
+    /// </summary>
+    public bool ReadsNotes { get; set; }
+
     /// <summary>The folder of the notes in which a note of its own is created; empty for the top level.</summary>
     public string NotesFolder { get; set; } = "AI";
 

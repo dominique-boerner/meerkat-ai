@@ -33,7 +33,7 @@ public sealed partial class MessageViewModel(ChatRole role, string text) : Obser
     [NotifyPropertyChangedFor(nameof(SentSummary))]
     private string? _sentText;
 
-    /// <summary>Where the model wrote a note with this answer, or why it could not, a line each; null if it wrote none.</summary>
+    /// <summary>Which notes were read for this answer, and where the model wrote one or why it could not, a line each; null if it did neither.</summary>
     [ObservableProperty]
     private string? _noted;
 
@@ -79,12 +79,16 @@ public sealed partial class ChatViewModel : ObservableObject
     private readonly IMeerkatReports? _reports;
     private readonly TimeProvider _time;
     private readonly NoteTaker? _notes;
+    private readonly NoteLibrary? _library;
     private readonly Func<WidgetReport, CancellationToken, Task<string>> _readReport;
     private CancellationTokenSource? _answering;
     private string _briefedFor = string.Empty;
 
     // What the widgets reported when the conversation was last told about it; null while it was not.
     private string? _reportsTold;
+
+    // The list of the notes as the conversation was last told it; null while it was not.
+    private string? _notesTold;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -111,9 +115,11 @@ public sealed partial class ChatViewModel : ObservableObject
 
     /// <param name="reports">What other widgets share; null where Meerkat offers none, which leaves a plain chat.</param>
     /// <param name="notes">Writes what the model asks to be noted; null where it is not to write notes at all.</param>
+    /// <param name="library">Reads the notes the model asks for; null where it is not to read notes at all.</param>
     /// <param name="readReport">Reads a report for the model; left out, the report is read as a whole.</param>
-    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null, NoteTaker? notes = null, Func<WidgetReport, CancellationToken, Task<string>>? readReport = null)
+    public ChatViewModel(IChatProviderSource providers, IMeerkatReports? reports = null, TimeProvider? time = null, NoteTaker? notes = null, Func<WidgetReport, CancellationToken, Task<string>>? readReport = null, NoteLibrary? library = null)
     {
+        _library = library;
         _readReport = readReport ?? ((report, cancellationToken) => report.Read(cancellationToken));
         _notes = notes;
         _providers = providers;
@@ -267,12 +273,21 @@ public sealed partial class ChatViewModel : ObservableObject
             sources = null;
         }
 
+        // The list of the notes goes along the same way: once, and again once it changed. Only their
+        // names; a note itself is read when the model asks for it.
+        var toldNotes = _notesTold;
+        var listing = _library is { IsOffered: true } library ? library.List() : null;
+        if (listing == toldNotes)
+        {
+            listing = null;
+        }
+
         Attachment = null;
 
         var asked = new MessageViewModel(ChatRole.User, question);
         var answer = new MessageViewModel(ChatRole.Assistant, string.Empty) { IsWaiting = true };
         Begin(asked, answer);
-        Func<CancellationToken, Task>? read = attachment is null && sources is null
+        Func<CancellationToken, Task>? read = attachment is null && sources is null && listing is null
             ? null
             : async cancellationToken =>
             {
@@ -286,6 +301,12 @@ public sealed partial class ChatViewModel : ObservableObject
                 if (attachment is not null)
                 {
                     sent.Append(ChatPrompt.NoteIntro(attachment.Title)).Append(attachment.Text).Append("\n\n");
+                }
+
+                if (listing is not null)
+                {
+                    sent.Append(ChatPrompt.NotesListIntro).Append(listing).Append("\n\n");
+                    _notesTold = listing;
                 }
 
                 asked.SentText = sent.ToString().TrimEnd();
@@ -305,6 +326,11 @@ public sealed partial class ChatViewModel : ObservableObject
             {
                 _reportsTold = told;
             }
+
+            if (listing is not null)
+            {
+                _notesTold = toldNotes;
+            }
         });
         return true;
     }
@@ -322,6 +348,7 @@ public sealed partial class ChatViewModel : ObservableObject
 
         Messages.Clear();
         _reportsTold = null;
+        _notesTold = null;
         LastAnswer = null;
         Attachment = attachment;
         NotifyStateChanged();
@@ -354,6 +381,7 @@ public sealed partial class ChatViewModel : ObservableObject
         var asked = new MessageViewModel(ChatRole.User, "What is going on?") { IsHidden = true };
         var answer = new MessageViewModel(ChatRole.Assistant, string.Empty) { IsWaiting = true, Caption = $"Briefing · reading {names} …" };
         Messages.Clear();
+        _notesTold = null;
         Begin(asked, answer);
         Answer = AnswerAsync(asked, answer, read: async cancellationToken =>
         {
@@ -491,6 +519,7 @@ public sealed partial class ChatViewModel : ObservableObject
         _answering?.Cancel();
         Messages.Clear();
         _reportsTold = null;
+        _notesTold = null;
         LastAnswer = null;
         NotifyStateChanged();
     }
@@ -507,44 +536,70 @@ public sealed partial class ChatViewModel : ObservableObject
                 await read(cancellationToken);
             }
 
-            // The empty answer that waits for its text is not part of what the model is asked.
-            IReadOnlyList<ChatTurn> conversation =
-            [
-                .. Messages
-                    .Where(message => message.IsPartOfConversation && message != answer && (message.ModelText ?? message.Text).Length > 0)
-                    .Select(message => new ChatTurn(message.Role, message.ModelText ?? message.Text)),
-            ];
-
             // Asked now and for this answer: the Notes widget may have been stopped since the last one.
-            if (_notes is not { IsOffered: true } notes)
-            {
-                await foreach (var piece in provider.AnswerAsync(conversation, cancellationToken))
-                {
-                    answer.IsWaiting = false;
-                    answer.Text += piece;
-                }
+            var notes = _notes is { IsOffered: true } ? _notes : null;
 
+            // A briefing is about what the widgets report, so the notes are not read for it.
+            var library = !asked.IsHidden && _library is { IsOffered: true } ? _library : null;
+            var writing = notes is null ? null : ChatPrompt.Notes(DateOnly.FromDateTime(_time.GetLocalNow().DateTime));
+
+            var written = await WriteAsync(library is null ? writing : writing is null ? ChatPrompt.ReadingNotes : $"{ChatPrompt.ReadingNotes}\n\n{writing}");
+            string? consulted = null;
+            if (library is not null && ReadBlocks.Parse(written) is { Count: > 0 } wanted)
+            {
+                // The model asked for notes instead of answering: it gets them in front of the question,
+                // and is asked once more. That time it is not offered to read, so it answers.
+                answer.Text = string.Empty;
+                answer.IsWaiting = true;
+                var fromNotes = await library.ReadAsync(wanted, cancellationToken);
+                consulted = fromNotes.Summary;
+                asked.SentText = asked.SentText is null ? fromNotes.Text : $"{asked.SentText}\n\n{fromNotes.Text}";
+                asked.ModelText = $"{asked.SentText}\n\n{ChatPrompt.QuestionIntro}{asked.Text}";
+                written = await WriteAsync(writing);
+            }
+
+            // Told about neither, the model wrote no block: its answer is shown as it is.
+            if (notes is null && library is null)
+            {
+                answer.Text = written;
                 return;
             }
 
-            var written = new StringBuilder();
-            var instructions = ChatPrompt.Notes(DateOnly.FromDateTime(_time.GetLocalNow().DateTime));
-            await foreach (var piece in provider.AnswerAsync(conversation, instructions, cancellationToken))
-            {
-                // The block of a note is not shown, so the page goes on waiting while nothing else arrived.
-                written.Append(piece);
-                answer.Text = NoteBlocks.Visible(written.ToString());
-                answer.IsWaiting = answer.Text.Length == 0;
-            }
-
             // Only once the answer is complete: an answer that was stopped or broke off writes nothing.
-            var (text, requests) = NoteBlocks.Parse(written.ToString());
-            answer.Text = text;
-            if (requests.Count > 0)
+            var (text, requests) = notes is null ? (written, []) : NoteBlocks.Parse(written);
+            answer.Text = ReadBlocks.Visible(text, stillWritten: false);
+            answer.Noted = consulted;
+            if (notes is not null && requests.Count > 0)
             {
                 // The model is told its own answer as it wrote it, so that it knows what it noted.
-                answer.ModelText = written.ToString();
-                answer.Noted = string.Join('\n', requests.Select(notes.Write));
+                answer.ModelText = written;
+                answer.Noted = string.Join('\n', new[] { consulted }.Concat(requests.Select(notes.Write)).Where(line => line is not null));
+            }
+
+            async Task<string> WriteAsync(string? instructions)
+            {
+                // The empty answer that waits for its text is not part of what the model is asked.
+                IReadOnlyList<ChatTurn> conversation =
+                [
+                    .. Messages
+                        .Where(message => message.IsPartOfConversation && message != answer && (message.ModelText ?? message.Text).Length > 0)
+                        .Select(message => new ChatTurn(message.Role, message.ModelText ?? message.Text)),
+                ];
+
+                var pieces = instructions is null
+                    ? provider.AnswerAsync(conversation, cancellationToken)
+                    : provider.AnswerAsync(conversation, instructions, cancellationToken);
+                var whole = new StringBuilder();
+                await foreach (var piece in pieces)
+                {
+                    // A block is not shown, so the page goes on waiting while nothing else arrived.
+                    whole.Append(piece);
+                    answer.Text = notes is null && library is null ? whole.ToString()
+                        : ReadBlocks.Visible(notes is null ? whole.ToString() : NoteBlocks.Visible(whole.ToString()));
+                    answer.IsWaiting = answer.Text.Length == 0;
+                }
+
+                return whole.ToString();
             }
         }
         catch (OperationCanceledException)
