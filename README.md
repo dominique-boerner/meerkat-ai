@@ -54,13 +54,13 @@ The widget has no entry in the status bar: a chat watches nothing, and the bar i
 - Whatever was written is said under the answer, *Noted in AI/Release status.md*, and so is why a
   note could not be written. An answer that was stopped or broke off writes nothing.
 - A note is written when you ask for one, or for an assessment to keep; that judgement is the
-  model's, and a small model may get it wrong. *The model may write notes* in the settings switches
-  it off: the model is then not told about your notes at all.
+  model's, and a small model may get it wrong. *Write notes* in the settings switches it off: the
+  model is then not told that it can write notes.
 
 ## Installing it
 
-It needs [Meerkat](https://github.com/dominique-boerner/meerkat) 2.3 or later, on Windows or Linux.
-The versions of the plugin up to 2.1 run in Meerkat 2.0 and later.
+It needs [Meerkat](https://github.com/dominique-boerner/meerkat) 2.10 or later, on Windows or Linux.
+Version 2.2 of the plugin runs in Meerkat 2.3 and later, the versions up to 2.1 in Meerkat 2.0 and later.
 
 1. Download `Meerkat.Plugins.AI.zip` from the
    [latest release](https://github.com/dominique-boerner/meerkat-ai/releases/latest).
@@ -86,7 +86,8 @@ what it does with what Meerkat knows.
 
 ## Setting it up
 
-Open the settings of Meerkat and the page *AI*.
+Open the settings of Meerkat and the page *AI*. Above is who answers; below, under *What it may
+do*, each function of the plugin has a switch of its own.
 
 **Claude.** Enter an API key from [platform.claude.com](https://platform.claude.com). It is stored in
 the keyring of your system, not in the settings file, once Claude accepted it. Without a stored
@@ -139,15 +140,15 @@ widget is in the panel and the settings.
 | `Chat/` | `IChatProvider` and its three implementations. `ClaudeChatProvider` uses the official Anthropic SDK, `ClaudeCodeChatProvider` runs the command line of Claude Code and reads its stream, `OllamaChatProvider` uses the HTTP API of Ollama. `ChatPrompt` holds what the models are told. |
 | `Findings/` | *Why did it fail?* on a report of a widget. |
 | `Notes/` | The entries in the menu of a note, and `NoteTaker`, which finds the notes a model asks for in its answer and has them written. |
-| `Settings/` | What is stored, the key in the keyring, and the page of the settings. |
+| `Settings/` | What is stored, the key in the keyring, the options Meerkat draws and the section the plugin draws above them. |
 | `ViewModels/ChatViewModel.cs` | The briefing and the conversation, shared by the page and the window of the hotkey. |
 | `Views/` | The page, its header, the settings and the window of the hotkey, in Avalonia. |
 | `tests/` | The view models, the providers for Ollama and Claude Code against canned answers, and the views with the theme of Meerkat in a window no display shows. |
 
 A further provider implements `IChatProvider` and is created in `AISettingsSource.Create`.
 
-The plugin is built against the contracts of Meerkat, version 2.2, which Meerkat brings since 2.3: they
-let a plugin write notes. A Meerkat that brings an older minor version or another major version
+The plugin is built against the contracts of Meerkat, version 2.5, which Meerkat brings since 2.10:
+they let Meerkat draw the settings of a plugin, a report name its sections, and a plugin list the notes. A Meerkat that brings an older minor version or another major version
 refuses it.
 
 A few tests ask the real Claude Code, and only when the environment variable `MEERKAT_AI_LIVE` is set:

@@ -254,8 +254,9 @@ public sealed partial class ChatViewModel : ObservableObject
         var attachment = Attachment;
 
         // What the widgets report goes along without being asked for: a question about the state of
-        // things is of no use without it. Again in the same conversation only once it changed.
-        var sources = _reports?.All();
+        // things is of no use without it. Again in the same conversation only once it changed. Not
+        // where the user set the plugin to ask without them.
+        var sources = _providers.SendsReports ? _reports?.All() : null;
         var told = _reportsTold;
         var state = sources is null ? null : StateOf(sources);
         if (state is null || state == told)

@@ -32,25 +32,6 @@
             <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="Ollama" GroupName="AIProvider" IsChecked="{Binding IsOllama}" Margin="4,0,0,0" />
         </StackPanel>
 
-        <DockPanel Margin="0,16,0,0" HorizontalAlignment="Left">
-            <ContentControl DockPanel.Dock="Right" Theme="{DynamicResource Overlay.Info}" VerticalAlignment="Center" Margin="6,0,0,0"
-                            ToolTip.Tip="A briefing says what is wrong in your development environment, why, and what to do first. It is written from what other widgets share. In Meerkat 2.0 and 2.1 a widget shares only once &quot;Share with other widgets&quot; is switched on on its own page of the settings." />
-            <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="A briefing is written" />
-        </DockPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-            <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="On request" GroupName="AIBriefing" IsChecked="{Binding IsBriefOnRequest}" />
-            <RadioButton Theme="{DynamicResource Overlay.Chip}" Content="When something breaks" GroupName="AIBriefing" IsChecked="{Binding IsBriefAutomatic}" Margin="4,0,0,0" />
-        </StackPanel>
-        <TextBlock Classes="status" Text="{Binding BriefingHint}" />
-
-        <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Notes" Margin="0,16,0,0" />
-        <DockPanel Margin="0,6,0,0" HorizontalAlignment="Left">
-            <ToggleButton x:Name="WritesNotes" Theme="{DynamicResource Overlay.Chip}" Content="The model may write notes" IsChecked="{Binding WritesNotes}" VerticalAlignment="Center" />
-            <TextBlock Text="in the folder" Foreground="{DynamicResource Overlay.TextMuted}" VerticalAlignment="Center" Margin="12,0,8,0" IsVisible="{Binding WritesNotes}" />
-            <TextBox x:Name="NotesFolder" Width="160" Text="{Binding NotesFolder}" IsVisible="{Binding WritesNotes}" />
-        </DockPanel>
-        <TextBlock Classes="status" Text="{Binding NotesHint}" />
-
         <Grid Margin="0,18,0,0" ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto">
             <StackPanel Grid.Column="0">
                 <TextBlock Theme="{DynamicResource Overlay.SectionTitle}" Text="Claude" />

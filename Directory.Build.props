@@ -9,7 +9,7 @@
       version or another major version refuses the plugin, so this is the oldest one that has what
       the plugin uses.
     -->
-    <MeerkatContractsVersion>2.2.0</MeerkatContractsVersion>
+    <MeerkatContractsVersion>2.5.0</MeerkatContractsVersion>
     <!-- What Meerkat brings; the plugin is built against the same version. -->
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
     <!-- Bindings are looked up when a view runs, as in Meerkat; one that does not resolve fails the tests of the views. -->

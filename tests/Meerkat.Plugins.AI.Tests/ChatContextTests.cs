@@ -53,6 +53,19 @@ public class ChatContextTests
     }
 
     [Fact]
+    public async Task Question_GoesAlone_WhereTheSettingsKeepTheReportsBack()
+    {
+        Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "secret log"));
+        _source.SendsReports = false;
+
+        _viewModel.Ask("Why is main red?");
+        await _viewModel.Answer;
+
+        Assert.Equal("Why is main red?", Assert.Single(Assert.Single(_provider.Asked)).Text);
+        Assert.Null(_viewModel.Messages[0].SentText);
+    }
+
+    [Fact]
     public async Task Question_TakesTheReportsAlongAgain_OnceTheyChanged_AndInANewChat()
     {
         Share("git", "Git", FakeWidgetReports.Report("p1", "Failed pipeline", WidgetSeverity.Error, "boom"));

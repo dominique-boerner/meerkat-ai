@@ -6,6 +6,19 @@ What changed in the plugin, version by version. The format follows
 
 ## [Unreleased]
 
+It needs Meerkat 2.10 or later.
+
+### Added
+
+- What the plugin may do is switched one function at a time, on its page of the settings: *Send what
+  the widgets report with a question*, *Write a briefing*, *Offer "Why did it fail?"* and *Write
+  notes*. Everything is on as before, so nothing changes until you switch something off.
+
+### Changed
+
+- The page of the settings is drawn by Meerkat, like the pages of its own widgets. Who answers, with
+  the key and the models, is the section above the switches.
+
 ## [2.2.0] - 2026-12-06
 
 It needs Meerkat 2.3 or later.

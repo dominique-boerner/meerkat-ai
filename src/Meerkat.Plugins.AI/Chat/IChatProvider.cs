@@ -41,6 +41,9 @@ public interface IChatProviderSource
     /// <summary>True if a briefing is to be written as soon as something breaks, without being asked for.</summary>
     bool BriefsAutomatically { get; }
 
+    /// <summary>True if what the widgets report goes along with a question; a briefing reads it either way.</summary>
+    bool SendsReports => true;
+
     /// <summary>What the user has to do before anything can be asked, or null if nothing is missing.</summary>
     string? SetupHint { get; }
 

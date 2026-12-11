@@ -44,6 +44,18 @@ public sealed class AISettings
     /// <summary>The folder of the notes in which a note of its own is created; empty for the top level.</summary>
     public string NotesFolder { get; set; } = "AI";
 
+    /// <summary>
+    /// Whether what the widgets report goes along with a question. A briefing reads the reports
+    /// whatever this says: it is asked for, and it is about nothing else.
+    /// </summary>
+    public bool SendsReports { get; set; } = true;
+
+    /// <summary>Whether "Why did it fail?" is offered on what a widget reports as wrong.</summary>
+    public bool ExplainsFailures { get; set; } = true;
+
+    /// <summary>The settings as they are, to change one of them and store the rest as it was.</summary>
+    public AISettings Copy() => (AISettings)MemberwiseClone();
+
     /// <summary>The address as a web address, or null if what is stored is none, as after an edit of the file by hand.</summary>
     public static Uri? ParseEndpoint(string text) =>
         Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
@@ -100,6 +112,8 @@ public sealed class AISettingsSource : IChatProviderSource
     public string? ClaudeCodePath => _findClaudeCode();
 
     public bool BriefsAutomatically => Current.BriefAutomatically ?? Current.Provider == AIProviderKind.Ollama;
+
+    public bool SendsReports => Current.SendsReports;
 
     public const string MissingClaudeCode = "Claude Code is not installed on this computer, or not on the PATH. Install it and sign in, or choose another provider in the settings.";
 
